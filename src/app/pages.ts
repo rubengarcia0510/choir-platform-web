@@ -18,6 +18,8 @@ import {
   FormationDraft,
   FormationSummary
 } from './formations/formation-draft.model';
+import { TransitionsApiService } from './transitions/transitions-api.service';
+import { TransitionSummary, TransitionVersion, TransitionAlternativeRankingResult } from './transitions/transition.model';
 
 
 @Component({
@@ -526,6 +528,80 @@ export class ConcertsPage {}
               [concertId]="selectedConcertId()!" />
           }
 
+          <section class="panel transition-workflow">
+            <span class="panel-kicker">TRANSICIONES ESCÉNICAS</span>
+            <h2>Evaluar alternativas de transición</h2>
+            @if (transitionsLoading()) {
+              <p role="status">Cargando transiciones…</p>
+            } @else {
+              <label>
+                Transición
+                <select aria-label="Transición" [value]="selectedTransitionId() ?? ''" [disabled]="transitions().length === 0" (change)="selectTransition($event)">
+                  <option value="">Elegí una transición</option>
+                  @for (transition of transitions(); track transition.id) {
+                    <option [value]="transition.id">{{ transition.name }}</option>
+                  }
+                </select>
+              </label>
+              @if (transitions().length === 0 && !transitionsError()) {
+                <p>Este coro no tiene transiciones disponibles.</p>
+              }
+            }
+            @if (selectedTransitionId() !== null) {
+              <label>
+                Versión
+                <select aria-label="Versión de transición" [value]="selectedTransitionVersionId() ?? ''" [disabled]="transitionVersionsLoading() || transitionVersions().length === 0" (change)="selectTransitionVersion($event)">
+                  <option value="">Elegí una versión</option>
+                  @for (version of transitionVersions(); track version.id) {
+                    <option [value]="version.id">v{{ version.versionNumber }} · {{ version.status }}</option>
+                  }
+                </select>
+              </label>
+            }
+              @if (selectedTransitionId() !== null && !transitionVersionsLoading() && transitionVersions().length === 0 && !transitionsError()) {
+                <p>Esta transición no tiene versiones disponibles.</p>
+              }
+            @if (transitionVersionsLoading() || transitionAlternativesLoading()) {
+              <p role="status">Cargando versiones o alternativas…</p>
+            }
+            @if (transitionsError()) {
+              <p role="alert" class="formation-workflow-error">{{ transitionsError() }}</p>
+            }
+            @if (selectedTransitionVersionId() !== null && selectedConcertId() === null) {
+              <p>Elegí un concierto para consultar las alternativas de esta versión.</p>
+            }
+              @if (selectedTransitionVersionId() !== null && selectedConcertId() !== null && !transitionAlternativesLoading() && transitionAlternatives().length === 0 && !transitionsError()) {
+                <p>No hay alternativas disponibles para esta versión y este concierto.</p>
+              }
+            @for (result of transitionAlternatives(); track $index) {
+              <article class="transition-alternative">
+                <h3>Alternativa {{ $index + 1 }} · {{ result.candidate.alternative.pattern }}</h3>
+                <p>{{ result.rankingExplanation.summary }}</p>
+                <p>Modo de evaluación: {{ result.rankingExplanation.mode }} · Evaluabilidad: {{ result.candidate.alternative.evaluability }}</p>
+                @if (result.rankingExplanation.fallbackReason) {
+                  <p>Motivo de fallback: {{ result.rankingExplanation.fallbackReason }}</p>
+                }
+                <h4>Geometría</h4>
+                <p>Grupos: {{ result.candidate.geometryAssessment.metrics.groupCount }} · Movimientos: {{ result.candidate.geometryAssessment.metrics.movementCount }}</p>
+                <p>Evaluabilidad: {{ result.candidate.geometryAssessment.evaluability }}</p>
+                @if (result.candidate.geometryAssessment.preliminaryCrossings.length > 0) {
+                  <p>Cruces preliminares: {{ result.candidate.geometryAssessment.preliminaryCrossings.length }}</p>
+                }
+                @for (issue of result.candidate.geometryAssessment.geometryIssues; track $index) {
+                  <p>Incidencia geométrica: {{ issue.code }} · Etapa: {{ issue.stage }} · Cantante: {{ issue.singerId ?? 'No especificado' }}</p>
+                }
+                <h4>Evaluación artística</h4>
+                @for (criterion of result.candidate.artisticAssessment.criteria; track criterion.criterion) {
+                  <p>{{ criterion.criterion }}: {{ criterion.evaluability }} · {{ criterion.value ?? 'Sin valor' }} {{ criterion.unit ?? '' }} · {{ criterion.reason ?? 'Sin explicación adicional' }}</p>
+                }
+                <h4>Explicación del ranking</h4>
+                @for (criterion of result.rankingExplanation.criteria; track criterion.criterion) {
+                  <p>{{ criterion.criterion }} · Peso: {{ criterion.configuredWeight }} · {{ criterion.evaluability }} · {{ criterion.explanation }}</p>
+                }
+              </article>
+            }
+          </section>
+
           @if (concertsLoading() || repertoireLoading() || formationsLoading() || draftLoading()) {
             <p role="status">Cargando datos de planificación…</p>
           }
@@ -769,6 +845,7 @@ export class FormationsPage {
   readonly auth = inject(AuthService);
   private readonly choirsApi = inject(ChoirsApiService);
   private readonly formationDraftsApi = inject(FormationDraftsApiService);
+  private readonly transitionsApi = inject(TransitionsApiService);
   readonly singersStore = inject(SingersStore);
 
   readonly concerts = signal<Concert[]>([]);
@@ -816,6 +893,15 @@ export class FormationsPage {
   readonly choirsLoading = signal(true);
   readonly choirsError = signal(false);
   readonly selectedChoirId = signal<number | null>(null);
+  readonly transitions = signal<TransitionSummary[]>([]);
+  readonly selectedTransitionId = signal<number | null>(null);
+  readonly transitionVersions = signal<TransitionVersion[]>([]);
+  readonly selectedTransitionVersionId = signal<number | null>(null);
+  readonly transitionAlternatives = signal<TransitionAlternativeRankingResult[]>([]);
+  readonly transitionsLoading = signal(false);
+  readonly transitionVersionsLoading = signal(false);
+  readonly transitionAlternativesLoading = signal(false);
+  readonly transitionsError = signal<string | null>(null);
 
   readonly choirKey = computed(() => String(this.selectedChoirId() ?? ''));
   readonly selectedChoirName = computed(
@@ -1019,7 +1105,7 @@ export class FormationsPage {
 
         const currentId = this.selectedChoirId();
         if (currentId !== null && choirs.some(choir => choir.id === currentId)) {
-          this.singersStore.loadSingers(currentId);
+          this.chooseChoir(currentId);
         } else if (choirs.length === 1) {
           this.chooseChoir(choirs[0].id);
         } else {
@@ -1049,6 +1135,9 @@ export class FormationsPage {
   selectConcert(event: Event): void {
     const concertId = this.parseSelection(event);
     this.selectedConcertId.set(concertId);
+    this.transitionAlternatives.set([]);
+    this.transitionAlternativesLoading.set(false);
+    this.transitionsError.set(null);
     this.selectedRepertoireItemId.set(null);
     this.selectedFormationId.set(null);
     this.selectedDraft.set(null);
@@ -1067,6 +1156,7 @@ export class FormationsPage {
       return;
     }
 
+    this.loadTransitionAlternatives();
     this.repertoireLoading.set(true);
     this.formationDraftsApi.listConcertRepertoire(choirId, concertId)
       .subscribe({
@@ -1376,6 +1466,7 @@ export class FormationsPage {
     this.selectedChoirId.set(choirId);
     this.resetWorkflow();
     this.singersStore.loadSingers(choirId);
+    this.loadTransitions(choirId);
     this.loadConcerts(choirId);
   }
 
@@ -1397,6 +1488,80 @@ export class FormationsPage {
         }
         this.concertsLoading.set(false);
         this.workflowError.set('No se pudieron cargar los conciertos del coro.');
+      }
+    });
+  }
+
+  selectTransition(event: Event): void {
+    const transitionId = this.parseSelection(event);
+    this.selectedTransitionId.set(transitionId);
+    this.selectedTransitionVersionId.set(null);
+    this.transitionVersionsLoading.set(false);
+    this.transitionAlternativesLoading.set(false);
+    this.transitionVersions.set([]);
+    this.transitionAlternatives.set([]);
+    this.transitionsError.set(null);
+    const choirId = this.selectedChoirId();
+    if (choirId === null || transitionId === null) return;
+    this.transitionVersionsLoading.set(true);
+    this.transitionsApi.listVersions(choirId, transitionId).subscribe({
+      next: versions => {
+        if (this.selectedChoirId() !== choirId || this.selectedTransitionId() !== transitionId) return;
+        this.transitionVersions.set(versions);
+        this.transitionVersionsLoading.set(false);
+      },
+      error: () => {
+        if (this.selectedChoirId() !== choirId || this.selectedTransitionId() !== transitionId) return;
+        this.transitionVersionsLoading.set(false);
+        this.transitionsError.set("No se pudieron cargar las versiones de la transición.");
+      }
+    });
+  }
+
+  selectTransitionVersion(event: Event): void {
+    const versionId = this.parseSelection(event);
+    this.selectedTransitionVersionId.set(versionId);
+    this.transitionAlternativesLoading.set(false);
+    this.transitionAlternatives.set([]);
+    this.transitionsError.set(null);
+    if (versionId !== null) this.loadTransitionAlternatives();
+  }
+
+  private loadTransitions(choirId: number): void {
+    this.transitionsLoading.set(true);
+    this.transitionsError.set(null);
+    this.transitionsApi.listTransitions(choirId).subscribe({
+      next: transitions => {
+        if (this.selectedChoirId() !== choirId) return;
+        this.transitions.set(transitions);
+        this.transitionsLoading.set(false);
+      },
+      error: () => {
+        if (this.selectedChoirId() !== choirId) return;
+        this.transitionsLoading.set(false);
+        this.transitionsError.set("No se pudieron cargar las transiciones del coro.");
+      }
+    });
+  }
+
+  private loadTransitionAlternatives(): void {
+    const choirId = this.selectedChoirId();
+    const concertId = this.selectedConcertId();
+    const transitionId = this.selectedTransitionId();
+    const versionId = this.selectedTransitionVersionId();
+    if (choirId === null || concertId === null || transitionId === null || versionId === null) return;
+    this.transitionAlternativesLoading.set(true);
+    this.transitionsError.set(null);
+    this.transitionsApi.listAlternatives(choirId, transitionId, versionId, concertId).subscribe({
+      next: alternatives => {
+        if (this.selectedChoirId() !== choirId || this.selectedConcertId() !== concertId || this.selectedTransitionId() !== transitionId || this.selectedTransitionVersionId() !== versionId) return;
+        this.transitionAlternatives.set(alternatives);
+        this.transitionAlternativesLoading.set(false);
+      },
+      error: () => {
+        if (this.selectedChoirId() !== choirId || this.selectedConcertId() !== concertId || this.selectedTransitionId() !== transitionId || this.selectedTransitionVersionId() !== versionId) return;
+        this.transitionAlternativesLoading.set(false);
+        this.transitionsError.set("No se pudieron cargar las alternativas de la transición.");
       }
     });
   }
@@ -1486,6 +1651,15 @@ export class FormationsPage {
     this.concerts.set([]);
     this.repertoire.set([]);
     this.formations.set([]);
+    this.transitions.set([]);
+    this.selectedTransitionId.set(null);
+    this.transitionVersions.set([]);
+    this.selectedTransitionVersionId.set(null);
+    this.transitionAlternatives.set([]);
+    this.transitionsLoading.set(false);
+    this.transitionVersionsLoading.set(false);
+    this.transitionAlternativesLoading.set(false);
+    this.transitionsError.set(null);
     this.selectedConcertId.set(null);
     this.selectedRepertoireItemId.set(null);
     this.selectedFormationId.set(null);
