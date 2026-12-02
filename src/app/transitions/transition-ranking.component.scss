@@ -1,0 +1,44 @@
+:host {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.transition-alternative {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--line, #dedbd4);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+
+.transition-alternative h3,
+.transition-alternative h4,
+.transition-alternative p {
+  margin: 0;
+}
+
+.transition-alternative h3 {
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.transition-alternative h4 {
+  margin-top: 8px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.transition-alternative p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ranking-criterion {
+  display: grid;
+  gap: 4px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line, #dedbd4);
+}

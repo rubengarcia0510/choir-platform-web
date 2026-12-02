@@ -9,6 +9,7 @@ import { ChoirSingersComponent } from './singers/choir-singers.component';
 import { SingersStore } from './singers/singers.store';
 import { FormationDraftsApiService } from './formations/formation-drafts-api.service';
 import { FormationStageComponent } from './formations/formation-stage.component';
+import { TransitionRankingComponent } from './transitions/transition-ranking.component';
 import { OptimizationPreferencesComponent } from './optimization/optimization-preferences.component';
 import { FormationStageSinger } from './formations/formation-stage.model';
 import { mapFormationStageSingers } from './formations/formation-stage.mapper';
@@ -422,7 +423,7 @@ export class ConcertsPage {}
 
 @Component({
   standalone: true,
-  imports: [FormationStageComponent, OptimizationPreferencesComponent],
+  imports: [FormationStageComponent, OptimizationPreferencesComponent, TransitionRankingComponent],
   template: `
     <section class="page-wrap">
       <span class="eyebrow">ESPACIO DE DIRECCIÓN / 03</span>
@@ -573,33 +574,7 @@ export class ConcertsPage {}
               @if (selectedTransitionVersionId() !== null && selectedConcertId() !== null && !transitionAlternativesLoading() && transitionAlternatives().length === 0 && !transitionsError()) {
                 <p>No hay alternativas disponibles para esta versión y este concierto.</p>
               }
-            @for (result of transitionAlternatives(); track $index) {
-              <article class="transition-alternative">
-                <h3>Alternativa {{ $index + 1 }} · {{ result.candidate.alternative.pattern }}</h3>
-                <p>{{ result.rankingExplanation.summary }}</p>
-                <p>Modo de evaluación: {{ result.rankingExplanation.mode }} · Evaluabilidad: {{ result.candidate.alternative.evaluability }}</p>
-                @if (result.rankingExplanation.fallbackReason) {
-                  <p>Motivo de fallback: {{ result.rankingExplanation.fallbackReason }}</p>
-                }
-                <h4>Geometría</h4>
-                <p>Grupos: {{ result.candidate.geometryAssessment.metrics.groupCount }} · Movimientos: {{ result.candidate.geometryAssessment.metrics.movementCount }}</p>
-                <p>Evaluabilidad: {{ result.candidate.geometryAssessment.evaluability }}</p>
-                @if (result.candidate.geometryAssessment.preliminaryCrossings.length > 0) {
-                  <p>Cruces preliminares: {{ result.candidate.geometryAssessment.preliminaryCrossings.length }}</p>
-                }
-                @for (issue of result.candidate.geometryAssessment.geometryIssues; track $index) {
-                  <p>Incidencia geométrica: {{ issue.code }} · Etapa: {{ issue.stage }} · Cantante: {{ issue.singerId ?? 'No especificado' }}</p>
-                }
-                <h4>Evaluación artística</h4>
-                @for (criterion of result.candidate.artisticAssessment.criteria; track criterion.criterion) {
-                  <p>{{ criterion.criterion }}: {{ criterion.evaluability }} · {{ criterion.value ?? 'Sin valor' }} {{ criterion.unit ?? '' }} · {{ criterion.reason ?? 'Sin explicación adicional' }}</p>
-                }
-                <h4>Explicación del ranking</h4>
-                @for (criterion of result.rankingExplanation.criteria; track criterion.criterion) {
-                  <p>{{ criterion.criterion }} · Peso: {{ criterion.configuredWeight }} · {{ criterion.evaluability }} · {{ criterion.explanation }}</p>
-                }
-              </article>
-            }
+            <app-transition-ranking [results]="transitionAlternatives()"></app-transition-ranking>
           </section>
 
           @if (concertsLoading() || repertoireLoading() || formationsLoading() || draftLoading()) {
