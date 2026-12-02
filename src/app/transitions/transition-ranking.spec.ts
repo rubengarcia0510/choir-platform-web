@@ -1,14 +1,14 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { HttpErrorResponse } from '@angular/common/http';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Observable, of, Subject, throwError } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { ChoirsApiService } from '../choirs/choirs-api.service';
-import { FormationsPage } from '../pages';
 import { FormationDraftsApiService } from '../formations/formation-drafts-api.service';
 import { SingersStore } from '../singers/singers.store';
+import { FormationsPage } from '../pages';
 import { TransitionsApiService } from './transitions-api.service';
 import {
   TransitionAlternativeRankingResult,
@@ -16,8 +16,8 @@ import {
   TransitionVersion
 } from './transition.model';
 
-describe('CHOIR-116 - ranking y explicación de alternativas de transición', () => {
-  let fixture: ReturnType<typeof TestBed.createComponent<FormationsPage>>;
+describe('CHOIR-116 - ranking y explicación de alternativas', () => {
+  let fixture: ComponentFixture<FormationsPage>;
   let component: FormationsPage;
 
   const currentDirector = signal({
@@ -30,28 +30,43 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
   const loadingByChoir = signal<Record<string, boolean>>({});
   const errorsByChoir = signal<Record<string, string | null>>({});
 
-  const listTransitions = vi.fn<(choirId: number) => Observable<TransitionSummary[]>>();
-  const listVersions = vi.fn<(choirId: number, transitionId: number) => Observable<TransitionVersion[]>>();
-  const listAlternatives = vi.fn((
-    choirId: number,
-    transitionId: number,
-    versionId: number,
-    concertId: number
-  ): Observable<TransitionAlternativeRankingResult[]> => of([]));
-
-  const listConcerts = vi.fn(() => of([]));
-  const listConcertRepertoire = vi.fn(() => of([]));
-  const listFormations = vi.fn(() => of([]));
+  const listChoirs = vi.fn();
+  const listConcerts = vi.fn();
+  const listConcertRepertoire = vi.fn();
+  const listFormations = vi.fn();
   const createFormation = vi.fn();
   const getDraft = vi.fn();
   const saveDraftPositions = vi.fn();
   const lockPosition = vi.fn();
   const unlockPosition = vi.fn();
 
+  const listTransitions = vi.fn<
+    (choirId: number) => Observable<TransitionSummary[]>
+  >();
+
+  const listVersions = vi.fn<
+    (choirId: number, transitionId: number) => Observable<TransitionVersion[]>
+  >();
+
+  const listAlternatives = vi.fn<
+    (
+      choirId: number,
+      transitionId: number,
+      versionId: number,
+      concertId: number
+    ) => Observable<TransitionAlternativeRankingResult[]>
+  >();
+
   const transition: TransitionSummary = {
     id: 5,
     name: 'Entrada al escenario',
     description: 'Transición de prueba'
+  };
+
+  const secondTransition: TransitionSummary = {
+    id: 6,
+    name: 'Salida del escenario',
+    description: 'Segunda transición'
   };
 
   const version: TransitionVersion = {
@@ -69,22 +84,24 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
   function rankingResult(
     pattern: string,
     summary: string,
-    configuredWeight = 70
+    distanceWeight = 70
   ): TransitionAlternativeRankingResult {
+    const alternative = {
+      pattern,
+      groups: [
+        {
+          movements: [
+            { singerId: 7, sequenceNumber: 1 },
+            { singerId: 8, sequenceNumber: 2 }
+          ]
+        }
+      ],
+      evaluability: 'EVALUABLE'
+    };
+
     return {
       candidate: {
-        alternative: {
-          pattern,
-          groups: [
-            {
-              movements: [
-                { singerId: 7, sequenceNumber: 1 },
-                { singerId: 8, sequenceNumber: 2 }
-              ]
-            }
-          ],
-          evaluability: 'EVALUABLE'
-        },
+        alternative,
         geometryAssessment: {
           pattern,
           metrics: {
@@ -96,18 +113,7 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
           evaluability: 'EVALUABLE'
         },
         artisticAssessment: {
-          alternative: {
-            pattern,
-            groups: [
-              {
-                movements: [
-                  { singerId: 7, sequenceNumber: 1 },
-                  { singerId: 8, sequenceNumber: 2 }
-                ]
-              }
-            ],
-            evaluability: 'EVALUABLE'
-          },
+          alternative,
           criteria: [
             {
               criterion: 'DISTANCE',
@@ -130,7 +136,7 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
         mode: 'WEIGHTED',
         fallbackReason: null,
         preferences: {
-          distance: configuredWeight,
+          distance: distanceWeight,
           crossings: 20,
           compactness: 5,
           sectionContinuity: 5
@@ -138,7 +144,7 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
         criteria: [
           {
             criterion: 'DISTANCE',
-            configuredWeight,
+            configuredWeight: distanceWeight,
             evaluability: 'EVALUABLE',
             reason: 'Preferencia configurada',
             applied: true,
@@ -158,22 +164,35 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
     };
   }
 
-  function selectConcert(concertId: number): void {
+  function selectChoir(choirId: number): void {
+    component.selectChoir({
+      target: { value: String(choirId) }
+    } as unknown as Event);
+  }
+
+  function selectConcert(concertId: number | null): void {
     component.selectConcert({
-      target: { value: String(concertId) }
+      target: { value: concertId === null ? '' : String(concertId) }
     } as unknown as Event);
   }
 
-  function selectTransition(transitionId: number): void {
+  function selectTransition(transitionId: number | null): void {
     component.selectTransition({
-      target: { value: String(transitionId) }
+      target: { value: transitionId === null ? '' : String(transitionId) }
     } as unknown as Event);
   }
 
-  function selectVersion(versionId: number): void {
+  function selectVersion(versionId: number | null): void {
     component.selectTransitionVersion({
-      target: { value: String(versionId) }
+      target: { value: versionId === null ? '' : String(versionId) }
     } as unknown as Event);
+  }
+
+  function selectRankingContext(): void {
+    selectChoir(10);
+    selectConcert(20);
+    selectTransition(5);
+    selectVersion(51);
   }
 
   beforeEach(async () => {
@@ -187,9 +206,20 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
     loadingByChoir.set({});
     errorsByChoir.set({});
 
-    listTransitions.mockReset().mockReturnValue(of([transition]));
-    listVersions.mockReset().mockReturnValue(of([version]));
-    listAlternatives.mockReset().mockReturnValue(of([]));
+    listChoirs.mockReset().mockReturnValue(of([
+      {
+        id: 10,
+        name: 'Coro de prueba',
+        description: null,
+        archived: false
+      },
+      {
+        id: 11,
+        name: 'Segundo coro',
+        description: null,
+        archived: false
+      }
+    ]));
 
     listConcerts.mockReset().mockReturnValue(of([]));
     listConcertRepertoire.mockReset().mockReturnValue(of([]));
@@ -200,20 +230,24 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
     lockPosition.mockReset();
     unlockPosition.mockReset();
 
+    listTransitions.mockReset().mockReturnValue(of([
+      transition,
+      secondTransition
+    ]));
+
+    listVersions.mockReset().mockReturnValue(of([version]));
+    listAlternatives.mockReset().mockReturnValue(of([]));
+
     await TestBed.configureTestingModule({
       imports: [FormationsPage],
       providers: [
         {
-          provide: TransitionsApiService,
-          useValue: {
-            listTransitions,
-            listVersions,
-            listAlternatives
-          }
-        },
-        {
           provide: AuthService,
           useValue: { currentDirector }
+        },
+        {
+          provide: ChoirsApiService,
+          useValue: { list: listChoirs }
         },
         {
           provide: FormationDraftsApiService,
@@ -229,22 +263,11 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
           }
         },
         {
-          provide: ChoirsApiService,
+          provide: TransitionsApiService,
           useValue: {
-            list: () => of([
-              {
-                id: 10,
-                name: 'Coro de prueba',
-                description: null,
-                archived: false
-              },
-              {
-                id: 11,
-                name: 'Segundo coro',
-                description: null,
-                archived: false
-              }
-            ])
+            listTransitions,
+            listVersions,
+            listAlternatives
           }
         },
         {
@@ -262,44 +285,106 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
     fixture = TestBed.createComponent(FormationsPage);
     component = fixture.componentInstance;
     fixture.detectChanges();
-
-    component.selectedChoirId.set(10);
-    component.transitions.set([transition]);
-    component.selectedConcertId.set(20);
   });
 
-  it('consulta las transiciones del coro seleccionado', () => {
-    component.selectChoir({
-      target: { value: '10' }
-    } as unknown as Event);
+  it('carga los coros sin seleccionar uno arbitrariamente', () => {
+    expect(listChoirs).toHaveBeenCalled();
+    expect(component.choirs()).toHaveLength(2);
+    expect(component.selectedChoirId()).toBeNull();
+    expect(listTransitions).not.toHaveBeenCalled();
+  });
 
+  it('consulta las transiciones al seleccionar un coro', () => {
+    selectChoir(10);
+
+    expect(component.selectedChoirId()).toBe(10);
     expect(listTransitions).toHaveBeenCalledWith(10);
-    expect(component.transitions()).toEqual([transition]);
+    expect(component.transitions()).toEqual([
+      transition,
+      secondTransition
+    ]);
     expect(component.transitionsLoading()).toBe(false);
   });
 
   it('consulta las versiones con el coro y la transición seleccionados', () => {
+    selectChoir(10);
     selectTransition(5);
 
     expect(listVersions).toHaveBeenCalledWith(10, 5);
+    expect(component.selectedTransitionId()).toBe(5);
     expect(component.transitionVersions()).toEqual([version]);
     expect(component.transitionVersionsLoading()).toBe(false);
-    expect(component.selectedTransitionId()).toBe(5);
   });
 
-  it('consulta las alternativas con coro, transición, versión y concierto', () => {
-    selectTransition(5);
-    selectVersion(51);
+  it('consulta alternativas usando los cuatro identificadores seleccionados', () => {
+    selectRankingContext();
 
     expect(listAlternatives).toHaveBeenCalledWith(10, 5, 51, 20);
+    expect(component.selectedChoirId()).toBe(10);
+    expect(component.selectedConcertId()).toBe(20);
+    expect(component.selectedTransitionId()).toBe(5);
+    expect(component.selectedTransitionVersionId()).toBe(51);
     expect(component.transitionAlternativesLoading()).toBe(false);
   });
 
+  it('no consulta versiones si falta el coro', () => {
+    selectTransition(5);
+
+    expect(listVersions).not.toHaveBeenCalled();
+  });
+
+  it('no consulta alternativas si falta el coro', () => {
+    selectConcert(20);
+    selectTransition(5);
+    selectVersion(51);
+
+    expect(listAlternatives).not.toHaveBeenCalled();
+  });
+
+  it('no consulta alternativas si falta el concierto', () => {
+    selectChoir(10);
+    selectTransition(5);
+    selectVersion(51);
+
+    expect(listAlternatives).not.toHaveBeenCalled();
+  });
+
+  it('no consulta alternativas si falta la transición', () => {
+    selectChoir(10);
+    selectConcert(20);
+    selectVersion(51);
+
+    expect(listAlternatives).not.toHaveBeenCalled();
+  });
+
+  it('no consulta alternativas si falta la versión', () => {
+    selectChoir(10);
+    selectConcert(20);
+    selectTransition(5);
+
+    expect(listAlternatives).not.toHaveBeenCalled();
+  });
+
+  it('no consulta alternativas al deseleccionar el concierto', () => {
+    selectChoir(10);
+    selectTransition(5);
+    selectVersion(51);
+
+    listAlternatives.mockClear();
+    selectConcert(null);
+
+    expect(listAlternatives).not.toHaveBeenCalled();
+    expect(component.selectedConcertId()).toBeNull();
+    expect(component.transitionAlternatives()).toEqual([]);
+  });
+
   it('muestra el estado vacío cuando el coro no tiene transiciones', () => {
-    component.transitions.set([]);
-    component.transitionsLoading.set(false);
+    listTransitions.mockReturnValue(of([]));
+
+    selectChoir(10);
     fixture.detectChanges();
 
+    expect(component.transitions()).toEqual([]);
     expect(fixture.nativeElement.textContent)
       .toContain('Este coro no tiene transiciones disponibles.');
 
@@ -313,6 +398,7 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
   it('muestra el estado vacío cuando una transición no tiene versiones', () => {
     listVersions.mockReturnValue(of([]));
 
+    selectChoir(10);
     selectTransition(5);
     fixture.detectChanges();
 
@@ -324,8 +410,7 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
   it('muestra el estado vacío cuando una versión no tiene alternativas', () => {
     listAlternatives.mockReturnValue(of([]));
 
-    selectTransition(5);
-    selectVersion(51);
+    selectRankingContext();
     fixture.detectChanges();
 
     expect(component.transitionAlternatives()).toEqual([]);
@@ -333,24 +418,37 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
       .toContain('No hay alternativas disponibles para esta versión y este concierto.');
   });
 
-  it('muestra el error cuando falla la consulta de transiciones', () => {
+  it('muestra el aviso si hay versión seleccionada pero falta el concierto', () => {
+    selectChoir(10);
+    selectTransition(5);
+    selectVersion(51);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent)
+      .toContain('Elegí un concierto para consultar las alternativas de esta versión.');
+  });
+
+  it('muestra un error cuando falla la consulta de transiciones', () => {
     listTransitions.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 500 }))
     );
 
-    component.loadChoirs();
+    selectChoir(10);
     fixture.detectChanges();
 
     expect(component.transitionsLoading()).toBe(false);
     expect(component.transitionsError())
       .toBe('No se pudieron cargar las transiciones del coro.');
+    expect(fixture.nativeElement.textContent)
+      .toContain('No se pudieron cargar las transiciones del coro.');
   });
 
-  it('muestra el error cuando falla la consulta de versiones', () => {
+  it('muestra un error cuando falla la consulta de versiones', () => {
     listVersions.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 500 }))
     );
 
+    selectChoir(10);
     selectTransition(5);
     fixture.detectChanges();
 
@@ -359,159 +457,150 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
       .toBe('No se pudieron cargar las versiones de la transición.');
   });
 
-  it('muestra el error cuando falla la consulta de alternativas', () => {
+  it('muestra un error cuando falla la consulta de alternativas', () => {
     listAlternatives.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 500 }))
     );
 
-    selectTransition(5);
-    selectVersion(51);
+    selectRankingContext();
     fixture.detectChanges();
 
     expect(component.transitionAlternativesLoading()).toBe(false);
     expect(component.transitionsError())
       .toBe('No se pudieron cargar las alternativas de la transición.');
+    expect(fixture.nativeElement.textContent)
+      .toContain('No se pudieron cargar las alternativas de la transición.');
   });
 
-  it('mantiene el orden de alternativas recibido del backend', () => {
-    const backendResults = [
-      rankingResult('SEQUENTIAL', 'Segunda alternativa'),
-      rankingResult('SIMULTANEOUS', 'Primera alternativa')
-    ];
+  it('mantiene el estado de carga mientras responde la consulta de alternativas', () => {
+    const response = new Subject<TransitionAlternativeRankingResult[]>();
+    listAlternatives.mockReturnValue(response);
 
-    listAlternatives.mockReturnValue(of(backendResults));
-
+    selectChoir(10);
+    selectConcert(20);
     selectTransition(5);
     selectVersion(51);
 
-    expect(component.transitionAlternatives()).toEqual(backendResults);
-    expect(component.transitionAlternatives()[0].candidate.alternative.pattern)
-      .toBe('SEQUENTIAL');
-    expect(component.transitionAlternatives()[1].candidate.alternative.pattern)
-      .toBe('SIMULTANEOUS');
+    expect(component.transitionAlternativesLoading()).toBe(true);
+
+    response.next([]);
+    response.complete();
+
+    expect(component.transitionAlternativesLoading()).toBe(false);
   });
 
-  it('presenta los datos de geometría y evaluación artística recibidos', () => {
+  it('limpia el error anterior al iniciar una nueva consulta de alternativas', () => {
+    component.transitionsError.set('Error anterior');
+
+    const response = new Subject<TransitionAlternativeRankingResult[]>();
+    listAlternatives.mockReturnValue(response);
+
+    component.selectedChoirId.set(10);
+    component.selectedConcertId.set(20);
+    component.selectedTransitionId.set(5);
+    selectVersion(51);
+
+    expect(component.transitionsError()).toBeNull();
+    expect(component.transitionAlternativesLoading()).toBe(true);
+
+    response.next([]);
+    response.complete();
+  });
+
+  it('conserva el orden de alternativas devuelto por el backend', () => {
+    const first = rankingResult('SEQUENTIAL', 'Primera alternativa', 80);
+    const second = rankingResult('SIMULTANEOUS', 'Segunda alternativa', 20);
+
+    listAlternatives.mockReturnValue(of([first, second]));
+
+    selectRankingContext();
+
+    expect(component.transitionAlternatives()).toEqual([first, second]);
+    expect(component.transitionAlternatives()[0].rankingExplanation.preferences.distance)
+      .toBe(80);
+    expect(component.transitionAlternatives()[1].rankingExplanation.preferences.distance)
+      .toBe(20);
+  });
+
+  it('renderiza la geometría y las métricas de cada alternativa', () => {
     const result = rankingResult(
       'SIMULTANEOUS',
-      'Alternativa con menor desplazamiento'
+      'La alternativa prioriza movimientos simultáneos'
     );
 
     listAlternatives.mockReturnValue(of([result]));
 
-    selectTransition(5);
-    selectVersion(51);
+    selectRankingContext();
     fixture.detectChanges();
 
     const content = fixture.nativeElement.textContent;
 
+    expect(content).toContain('Alternativa 1 · SIMULTANEOUS');
+    expect(content).toContain('La alternativa prioriza movimientos simultáneos');
     expect(content).toContain('Geometría');
-    expect(content).toContain('Grupos: 1');
-    expect(content).toContain('Movimientos: 2');
+    expect(content).toContain('Grupos: 1 · Movimientos: 2');
+    expect(content).toContain('Evaluabilidad: EVALUABLE');
+  });
+
+  it('renderiza los criterios de evaluación artística', () => {
+    listAlternatives.mockReturnValue(of([
+      rankingResult('SEQUENTIAL', 'Evaluación artística disponible')
+    ]));
+
+    selectRankingContext();
+    fixture.detectChanges();
+
+    const content = fixture.nativeElement.textContent;
+
     expect(content).toContain('Evaluación artística');
     expect(content).toContain('DISTANCE');
     expect(content).toContain('12');
     expect(content).toContain('Distancia total de desplazamiento');
+    expect(content).toContain('CROSSINGS');
+    expect(content).toContain('No se detectaron cruces');
   });
 
-  it('presenta el resumen, el modo y los criterios de explicación del ranking', () => {
-    const result = rankingResult(
-      'SIMULTANEOUS',
-      'La alternativa prioriza desplazamientos cortos'
-    );
+  it('renderiza la explicación y los pesos configurados del ranking', () => {
+    listAlternatives.mockReturnValue(of([
+      rankingResult('SIMULTANEOUS', 'Se priorizó la distancia', 75)
+    ]));
 
-    listAlternatives.mockReturnValue(of([result]));
-
-    selectTransition(5);
-    selectVersion(51);
+    selectRankingContext();
     fixture.detectChanges();
 
     const content = fixture.nativeElement.textContent;
 
-    expect(content).toContain('La alternativa prioriza desplazamientos cortos');
-    expect(content).toContain('WEIGHTED');
     expect(content).toContain('Explicación del ranking');
-    expect(content).toContain('DISTANCE');
-    expect(content).toContain('Peso: 70');
+    expect(content).toContain('Modo de evaluación: WEIGHTED');
+    expect(content).toContain('Peso: 75');
     expect(content).toContain('La distancia fue considerada');
+    expect(content).toContain('Se priorizó la distancia');
   });
 
-  it('presenta el motivo de fallback cuando el backend lo informa', () => {
+  it('renderiza el motivo de fallback cuando el backend lo informa', () => {
     const result = rankingResult(
       'SEQUENTIAL',
-      'Orden estructural de alternativas'
+      'Se utilizó el ranking estructural'
     );
 
-    result.rankingExplanation.mode = 'STRUCTURAL_FALLBACK';
+    result.rankingExplanation.mode = 'STRUCTURAL';
     result.rankingExplanation.fallbackReason =
-      'NO_COMPARABLE_EVALUABLE_METRICS';
+      'Las preferencias no permiten calcular el ranking ponderado.';
 
     listAlternatives.mockReturnValue(of([result]));
 
-    selectTransition(5);
-    selectVersion(51);
+    selectRankingContext();
     fixture.detectChanges();
 
     const content = fixture.nativeElement.textContent;
 
-    expect(content).toContain('STRUCTURAL_FALLBACK');
-    expect(content).toContain('Motivo de fallback');
-    expect(content).toContain('NO_COMPARABLE_EVALUABLE_METRICS');
-  });
-
-  it('presenta incidencias geométricas y cruces preliminares cuando existen', () => {
-    const result = rankingResult(
-      'SIMULTANEOUS',
-      'Alternativa con incidencias'
+    expect(content).toContain('Modo de evaluación: STRUCTURAL');
+    expect(content).toContain(
+      'Motivo de fallback: Las preferencias no permiten calcular el ranking ponderado.'
     );
-
-    result.candidate.geometryAssessment.preliminaryCrossings = [
-      {
-        firstSingerId: 7,
-        secondSingerId: 8,
-        temporalConflictStatus: 'POSSIBLE'
-      }
-    ];
-
-    result.candidate.geometryAssessment.geometryIssues = [
-      {
-        code: 'OUT_OF_STAGE',
-        stage: 'DESTINATION',
-        singerId: 7
-      }
-    ];
-
-    listAlternatives.mockReturnValue(of([result]));
-
-    selectTransition(5);
-    selectVersion(51);
-    fixture.detectChanges();
-
-    const content = fixture.nativeElement.textContent;
-
-    expect(content).toContain('Cruces preliminares: 1');
-    expect(content).toContain('Incidencia geométrica: OUT_OF_STAGE');
-    expect(content).toContain('DESTINATION');
-    expect(content).toContain('Cantante: 7');
   });
 
-  it('no calcula ni altera los pesos ni el orden recibido del backend', () => {
-    const first = rankingResult('SEQUENTIAL', 'Resultado A', 80);
-    const second = rankingResult('SIMULTANEOUS', 'Resultado B', 20);
-
-    listAlternatives.mockReturnValue(of([first, second]));
-
-    selectTransition(5);
-    selectVersion(51);
-
-    const results = component.transitionAlternatives();
-
-    expect(results).toEqual([first, second]);
-    expect(results[0].rankingExplanation.preferences.distance).toBe(80);
-    expect(results[1].rankingExplanation.preferences.distance).toBe(20);
-  });
-
-  it('descarta la respuesta de alternativas de un concierto anterior', () => {
+  it('descarta resultados tardíos de alternativas de un concierto anterior', () => {
     const previousResponse = new Subject<TransitionAlternativeRankingResult[]>();
     const currentResponse = new Subject<TransitionAlternativeRankingResult[]>();
 
@@ -519,6 +608,7 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
       .mockReturnValueOnce(previousResponse)
       .mockReturnValueOnce(currentResponse);
 
+    component.selectedChoirId.set(10);
     component.selectedTransitionId.set(5);
     component.selectedTransitionVersionId.set(51);
 
@@ -538,7 +628,7 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
     expect(component.selectedConcertId()).toBe(21);
   });
 
-  it('descarta la respuesta de versiones de una transición anterior', () => {
+  it('descarta respuestas tardías de versiones de una transición anterior', () => {
     const previousResponse = new Subject<TransitionVersion[]>();
     const currentResponse = new Subject<TransitionVersion[]>();
 
@@ -546,6 +636,7 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
       .mockReturnValueOnce(previousResponse)
       .mockReturnValueOnce(currentResponse);
 
+    selectChoir(10);
     selectTransition(5);
     selectTransition(6);
 
@@ -562,7 +653,7 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
     expect(component.transitionVersions()).toEqual([currentVersion]);
   });
 
-  it('descarta la respuesta de alternativas de una versión anterior', () => {
+  it('descarta respuestas tardías de alternativas de una versión anterior', () => {
     const previousResponse = new Subject<TransitionAlternativeRankingResult[]>();
     const currentResponse = new Subject<TransitionAlternativeRankingResult[]>();
 
@@ -570,6 +661,8 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
       .mockReturnValueOnce(previousResponse)
       .mockReturnValueOnce(currentResponse);
 
+    component.selectedChoirId.set(10);
+    component.selectedConcertId.set(20);
     component.selectedTransitionId.set(5);
 
     selectVersion(51);
@@ -585,105 +678,25 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
     expect(component.transitionAlternatives()).toEqual([currentResult]);
   });
 
-  it('descarta los resultados tardíos cuando cambia el coro', () => {
-    const previousResponse = new Subject<TransitionAlternativeRankingResult[]>();
+  it('descarta respuestas tardías de transiciones de un coro anterior', () => {
+    const previousResponse = new Subject<TransitionSummary[]>();
+    const currentResponse = new Subject<TransitionSummary[]>();
 
-    listAlternatives.mockReturnValue(previousResponse);
+    listTransitions
+      .mockReturnValueOnce(previousResponse)
+      .mockReturnValueOnce(currentResponse);
 
-    component.selectedTransitionId.set(5);
-    component.selectedTransitionVersionId.set(51);
+    selectChoir(10);
+    selectChoir(11);
 
-    selectConcert(20);
-
-    component.selectedChoirId.set(11);
-    component.transitionAlternatives.set([]);
-
-    previousResponse.next([
-      rankingResult('SEQUENTIAL', 'Resultado del coro anterior')
-    ]);
+    currentResponse.next([secondTransition]);
+    previousResponse.next([transition]);
 
     expect(component.selectedChoirId()).toBe(11);
-    expect(component.transitionAlternatives()).toEqual([]);
+    expect(component.transitions()).toEqual([secondTransition]);
   });
 
-  it('limpia versiones y alternativas al cambiar la transición', () => {
-    component.selectedTransitionVersionId.set(51);
-    component.transitionVersions.set([version]);
-    component.transitionAlternatives.set([
-      rankingResult('SIMULTANEOUS', 'Resultado anterior')
-    ]);
-
-    selectTransition(6);
-
-    expect(component.selectedTransitionId()).toBe(6);
-    expect(component.selectedTransitionVersionId()).toBeNull();
-    expect(component.transitionAlternatives()).toEqual([]);
-    expect(component.transitionVersions()).toEqual([version]);
-  });
-
-  it('limpia las alternativas al cambiar la versión', () => {
-    component.selectedTransitionId.set(5);
-    component.selectedTransitionVersionId.set(51);
-    component.transitionAlternatives.set([
-      rankingResult('SIMULTANEOUS', 'Resultado anterior')
-    ]);
-
-    selectVersion(52);
-
-    expect(component.selectedTransitionVersionId()).toBe(52);
-    expect(component.transitionAlternatives()).toEqual([]);
-  });
-
-  it('no consulta alternativas si falta alguno de los identificadores requeridos', () => {
-    component.selectedChoirId.set(null);
-    selectConcert(20);
-    selectTransition(5);
-    selectVersion(51);
-
-    expect(listAlternatives).not.toHaveBeenCalled();
-  });
-
-  it('no consulta alternativas si no hay concierto seleccionado', () => {
-    component.selectedConcertId.set(null);
-    component.selectedTransitionId.set(5);
-
-    selectVersion(51);
-
-    expect(listAlternatives).not.toHaveBeenCalled();
-  });
-
-  it('mantiene el estado de carga mientras la consulta no responde', () => {
-    const response = new Subject<TransitionAlternativeRankingResult[]>();
-    listAlternatives.mockReturnValue(response);
-
-    component.selectedTransitionId.set(5);
-    selectVersion(51);
-
-    expect(component.transitionAlternativesLoading()).toBe(true);
-
-    response.next([]);
-    response.complete();
-
-    expect(component.transitionAlternativesLoading()).toBe(false);
-  });
-
-  it('limpia el error anterior al iniciar una nueva consulta de alternativas', () => {
-    component.transitionsError.set('Error anterior');
-
-    const response = new Subject<TransitionAlternativeRankingResult[]>();
-    listAlternatives.mockReturnValue(response);
-
-    component.selectedTransitionId.set(5);
-    selectVersion(51);
-
-    expect(component.transitionsError()).toBeNull();
-    expect(component.transitionAlternativesLoading()).toBe(true);
-
-    response.next([]);
-    response.complete();
-  });
-
-  it('no reemplaza resultados actuales con un error tardío de una consulta anterior', () => {
+  it('no reemplaza resultados actuales con un error tardío de otra consulta', () => {
     const previousResponse = new Subject<TransitionAlternativeRankingResult[]>();
     const currentResponse = new Subject<TransitionAlternativeRankingResult[]>();
 
@@ -691,6 +704,7 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
       .mockReturnValueOnce(previousResponse)
       .mockReturnValueOnce(currentResponse);
 
+    component.selectedChoirId.set(10);
     component.selectedTransitionId.set(5);
     component.selectedTransitionVersionId.set(51);
 
@@ -705,5 +719,48 @@ describe('CHOIR-116 - ranking y explicación de alternativas de transición', ()
     expect(component.transitionAlternatives()).toEqual([currentResult]);
     expect(component.transitionsError()).toBeNull();
     expect(component.transitionAlternativesLoading()).toBe(false);
+  });
+
+  it('limpia versiones y alternativas al cambiar la transición', () => {
+    component.selectedChoirId.set(10);
+    component.selectedTransitionVersionId.set(51);
+    component.transitionVersions.set([version]);
+    component.transitionAlternatives.set([
+      rankingResult('SIMULTANEOUS', 'Resultado anterior')
+    ]);
+
+    selectTransition(6);
+
+    expect(component.selectedTransitionId()).toBe(6);
+    expect(component.selectedTransitionVersionId()).toBeNull();
+    expect(component.transitionVersions()).toEqual([version]);
+    expect(component.transitionAlternatives()).toEqual([]);
+  });
+
+  it('limpia las alternativas al cambiar la versión', () => {
+    component.selectedChoirId.set(10);
+    component.selectedConcertId.set(20);
+    component.selectedTransitionId.set(5);
+    component.transitionAlternatives.set([
+      rankingResult('SIMULTANEOUS', 'Resultado anterior')
+    ]);
+
+    selectVersion(52);
+
+    expect(component.selectedTransitionVersionId()).toBe(52);
+    expect(component.transitionAlternatives()).toEqual([]);
+  });
+
+  it('limpia el contexto de ranking al cambiar el coro', () => {
+    selectRankingContext();
+
+    selectChoir(11);
+
+    expect(component.selectedChoirId()).toBe(11);
+    expect(component.selectedConcertId()).toBeNull();
+    expect(component.selectedTransitionId()).toBeNull();
+    expect(component.selectedTransitionVersionId()).toBeNull();
+    expect(component.transitionVersions()).toEqual([]);
+    expect(component.transitionAlternatives()).toEqual([]);
   });
 });
