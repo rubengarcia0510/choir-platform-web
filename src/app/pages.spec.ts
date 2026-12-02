@@ -10,6 +10,7 @@ import { FormationsPage } from './pages';
 import { Singer } from './singers/singer.model';
 import { SingersStore } from './singers/singers.store';
 import { FormationDraftsApiService } from './formations/formation-drafts-api.service';
+import { TransitionsApiService } from './transitions/transitions-api.service';
 
 describe('FormationsPage - editor de escenario CHOIR-21', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<FormationsPage>>;
@@ -64,6 +65,9 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
   const createFormation = vi.fn();
   const getDraft = vi.fn();
   const saveDraftPositions = vi.fn();
+  const listTransitions = vi.fn(() => of([]));
+  const listVersions = vi.fn(() => of([]));
+  const listAlternatives = vi.fn(() => of([]));
 
   function draft(
     formationId: number,
@@ -127,12 +131,22 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
     unlockPosition.mockReturnValue(of(undefined));
     createFormation.mockReset();
     getDraft.mockReset().mockReturnValue(of(draft(40, 50, false, false)));
-    saveDraftPositions.mockReset()
-      .mockReturnValue(of(draft(40, 50, false, false)));
+    saveDraftPositions.mockReset().mockReturnValue(of(draft(40, 50, false, false)));
+    listTransitions.mockClear();
+    listVersions.mockClear();
+    listAlternatives.mockClear();
 
     await TestBed.configureTestingModule({
       imports: [FormationsPage],
       providers: [
+        {
+          provide: TransitionsApiService,
+          useValue: {
+            listTransitions,
+            listVersions,
+            listAlternatives
+          }
+        },
         {
           provide: AuthService,
           useValue: { currentDirector }
@@ -245,6 +259,36 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
     } as unknown as Event);
     fixture.detectChanges();
   }
+
+  it("consulta las versiones y alternativas usando los identificadores seleccionados", () => {
+    component.selectConcert({ target: { value: "20" } } as unknown as Event);
+    component.selectTransition({ target: { value: "5" } } as unknown as Event);
+    component.selectTransitionVersion({ target: { value: "51" } } as unknown as Event);
+
+    expect(listTransitions).toHaveBeenCalledWith(10);
+    expect(listVersions).toHaveBeenCalledWith(10, 5);
+    expect(listAlternatives).toHaveBeenCalledWith(10, 5, 51, 20);
+  });
+
+  it("muestra el estado vacío cuando el coro no tiene transiciones", () => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain("Este coro no tiene transiciones disponibles.");
+    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(`select[aria-label="Transición"]`)?.disabled).toBe(true);
+  });
+
+  it("muestra el estado vacío cuando una transición no tiene versiones", () => {
+    component.selectTransition({ target: { value: "5" } } as unknown as Event);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain("Esta transición no tiene versiones disponibles.");
+  });
+
+  it("muestra el estado vacío cuando una versión no tiene alternativas", () => {
+    component.selectConcert({ target: { value: "20" } } as unknown as Event);
+    component.selectTransition({ target: { value: "5" } } as unknown as Event);
+    component.selectTransitionVersion({ target: { value: "51" } } as unknown as Event);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain("No hay alternativas disponibles para esta versión y este concierto.");
+  });
 
   it('crea una formación nueva con nombre y descripción y carga su borrador inicial', () => {
     const created = {
