@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.0] - 2026-12-02
+
+- [CHOIR-151] Incorporar - gestión de integrantes: alta, edición, baja lógica y reactivación.
+- [CHOIR-116] Incorporar - preferencias artísticas para la optimización del repertorio y explicación del ranking de propuestas.
+- Mejorar - renderizado y navegación de rutas privadas en el navegador.
+
 ## [0.2.0] - 2026-11-18
 
 - [CHOIR-128] Incorporar - auditoría de accesibilidad de pantallas.
