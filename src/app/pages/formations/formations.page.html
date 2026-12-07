@@ -1,0 +1,389 @@
+<section class="page-wrap">
+  <span class="eyebrow">ESPACIO DE DIRECCIÓN / 03</span>
+  <div class="page-heading">
+    <div>
+      <h1>Formaciones</h1>
+      <p class="page-lead">
+        Elegí el coro para consultar su elenco y preparar la distribución escénica.
+      </p>
+    </div>
+    <span class="pill-status">EDITOR EN DESARROLLO</span>
+  </div>
+
+  @if (choirsLoading()) {
+    <div class="panel" role="status">
+      <h2>Cargando tus coros…</h2>
+    </div>
+  } @else if (choirsError()) {
+    <div class="panel" role="alert">
+      <h2>No pudimos cargar tus coros.</h2>
+      <p>Revisá la conexión e intentá nuevamente.</p>
+      <button class="button button-primary" type="button" (click)="loadChoirs()">
+        Reintentar
+      </button>
+    </div>
+  } @else if (choirs().length === 0) {
+    <div class="panel empty-state">
+      <span class="empty-illustration">♫</span>
+      <h2>Todavía no tenés coros disponibles.</h2>
+      <p>Cuando tengas un coro asociado a tu cuenta, vas a poder consultar su elenco acá.</p>
+    </div>
+  } @else {
+    <section class="panel choir-selector">
+      <label for="choir-selector">Coro</label>
+      <select
+        id="choir-selector"
+        [value]="selectedChoirId() ?? ''"
+        (change)="selectChoir($event)">
+        <option value="" disabled>Elegí un coro</option>
+        @for (choir of choirs(); track choir.id) {
+          <option [value]="choir.id">{{ choir.name }}</option>
+        }
+      </select>
+    </section>
+  }
+
+  @if (selectedChoirId() !== null && !choirsLoading() && !choirsError()) {
+    <section class="panel formation-workflow">
+      <span class="panel-kicker">PLANIFICACIÓN ESCÉNICA</span>
+      <h2>Elegir qué formación editar</h2>
+
+      <div class="formation-selectors">
+        <label>
+          Concierto
+          <select
+            aria-label="Concierto"
+            [value]="selectedConcertId() ?? ''"
+            [disabled]="concertsLoading() || concerts().length === 0"
+            (change)="selectConcert($event)">
+            <option value="">Elegí un concierto</option>
+            @for (concert of concerts(); track concert.id) {
+              <option [value]="concert.id">
+                {{ concert.title }} · {{ concert.concertDate }}
+              </option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Obra del repertorio
+          <select
+            aria-label="Obra del repertorio"
+            [value]="selectedRepertoireItemId() ?? ''"
+            [disabled]="!selectedConcertId() || repertoireLoading() || repertoire().length === 0"
+            (change)="selectRepertoireItem($event)">
+            <option value="">Elegí una obra</option>
+            @for (entry of repertoire(); track entry.repertoireItemId) {
+              <option [value]="entry.repertoireItemId">
+                {{ entry.title }}
+              </option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Formación
+          <select
+            aria-label="Formación"
+            [value]="selectedFormationId() ?? ''"
+            [disabled]="!selectedRepertoireItemId() || formationsLoading() || formations().length === 0"
+            (change)="selectFormation($event)">
+            <option value="">Elegí una formación</option>
+            @for (formation of formations(); track formation.id) {
+              <option [value]="formation.id">{{ formation.name }}</option>
+            }
+          </select>
+        </label>
+      </div>
+
+      @if (selectedChoirId() !== null && selectedConcertId() !== null) {
+        <app-optimization-preferences
+          [choirId]="selectedChoirId()!"
+          [concertId]="selectedConcertId()!" />
+      }
+
+      <section class="panel transition-workflow">
+        <span class="panel-kicker">TRANSICIONES ESCÉNICAS</span>
+        <h2>Evaluar alternativas de transición</h2>
+        @if (transitionsLoading()) {
+          <p role="status">Cargando transiciones…</p>
+        } @else {
+          <label>
+            Transición
+            <select aria-label="Transición" [value]="selectedTransitionId() ?? ''" [disabled]="transitions().length === 0" (change)="selectTransition($event)">
+              <option value="">Elegí una transición</option>
+              @for (transition of transitions(); track transition.id) {
+                <option [value]="transition.id">{{ transition.name }}</option>
+              }
+            </select>
+          </label>
+          @if (transitions().length === 0 && !transitionsError()) {
+            <p>Este coro no tiene transiciones disponibles.</p>
+          }
+        }
+        @if (selectedTransitionId() !== null) {
+          <label>
+            Versión
+            <select aria-label="Versión de transición" [value]="selectedTransitionVersionId() ?? ''" [disabled]="transitionVersionsLoading() || transitionVersions().length === 0" (change)="selectTransitionVersion($event)">
+              <option value="">Elegí una versión</option>
+              @for (version of transitionVersions(); track version.id) {
+                <option [value]="version.id">v{{ version.versionNumber }} · {{ version.status }}</option>
+              }
+            </select>
+          </label>
+        }
+          @if (selectedTransitionId() !== null && !transitionVersionsLoading() && transitionVersions().length === 0 && !transitionsError()) {
+            <p>Esta transición no tiene versiones disponibles.</p>
+          }
+        @if (transitionVersionsLoading() || transitionAlternativesLoading()) {
+          <p role="status">Cargando versiones o alternativas…</p>
+        }
+        @if (transitionsError()) {
+          <p role="alert" class="formation-workflow-error">{{ transitionsError() }}</p>
+        }
+        @if (selectedTransitionVersionId() !== null && selectedConcertId() === null) {
+          <p>Elegí un concierto para consultar las alternativas de esta versión.</p>
+        }
+          @if (selectedTransitionVersionId() !== null && selectedConcertId() !== null && !transitionAlternativesLoading() && transitionAlternatives().length === 0 && !transitionsError()) {
+            <p>No hay alternativas disponibles para esta versión y este concierto.</p>
+          }
+        <app-transition-ranking [results]="transitionAlternatives()"></app-transition-ranking>
+      </section>
+
+      @if (concertsLoading() || repertoireLoading() || formationsLoading() || draftLoading()) {
+        <p role="status">Cargando datos de planificación…</p>
+      }
+
+      @if (workflowError()) {
+        <div role="alert" class="formation-workflow-error">
+          <p>{{ workflowError() }}</p>
+          <button
+            class="button button-secondary"
+            type="button"
+            (click)="retryWorkflow()">Reintentar</button>
+        </div>
+      }
+
+      @if (selectedChoirId() !== null && !concertsLoading() && !workflowError() && concerts().length === 0) {
+        <p>No hay conciertos disponibles para este coro.</p>
+      }
+
+      @if (selectedConcertId() !== null && !repertoireLoading() && repertoire().length === 0) {
+        <p>Este concierto no tiene obras de repertorio disponibles.</p>
+      }
+
+      @if (selectedRepertoireItemId() !== null && !formationsLoading() && formations().length === 0) {
+        <p>Esta obra todavía no tiene formaciones guardadas.</p>
+      }
+
+      @if (selectedRepertoireItemId() !== null && !formationsLoading()) {
+        @if (!createFormationFormOpen()) {
+          <div>
+            <p class="panel-kicker">NUEVA FORMACIÓN</p>
+            <button
+              class="button button-secondary"
+              type="button"
+              [disabled]="creatingFormation() || draftLoading()"
+              (click)="openCreateFormationForm()">
+              {{ creatingFormation() ? 'Creando formación…' : 'Crear formación' }}
+            </button>
+          </div>
+        } @else {
+          <form (submit)="createFormation($event)">
+            <div class="formation-create-form">
+              <p class="panel-kicker">NUEVA FORMACIÓN</p>
+              <p class="page-lead">Se creará dentro de la obra actual y quedará lista para editarla en el escenario.</p>
+
+              <label>
+                Nombre de la formación
+                <input
+                  name="formation-name"
+                  [value]="createFormationName()"
+                  (input)="updateCreateFormationName($event)"
+                  maxlength="160"
+                  required
+                  placeholder="Ej.: Ensayo de apertura" />
+              </label>
+
+              <label>
+                Descripción
+                <textarea
+                  name="formation-description"
+                  rows="3"
+                  maxlength="1000"
+                  [value]="createFormationDescription()"
+                  (input)="updateCreateFormationDescription($event)"
+                  placeholder="Descripción opcional"></textarea>
+              </label>
+
+              @if (createFormationError()) {
+                <p class="formation-workflow-error" role="alert" aria-live="polite">{{ createFormationError() }}</p>
+              }
+
+              <div class="formation-create-actions">
+                <button
+                  class="button button-primary"
+                  type="submit"
+                  [disabled]="creatingFormation() || draftLoading() || !createFormationName().trim()">
+                  {{ creatingFormation() ? 'Creando…' : 'Confirmar creación' }}
+                </button>
+                <button
+                  class="button button-secondary"
+                  type="button"
+                  [disabled]="creatingFormation()"
+                  (click)="cancelCreateFormation()">
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </form>
+        }
+      }
+
+      @if (selectedDraft(); as draft) {
+        <p>
+          Editando <strong>{{ draft.name }}</strong>
+          · versión {{ draft.versionNumber }}
+          · estado {{ draft.status }}
+        </p>
+      }
+
+      @if (saveError()) {
+        <p role="alert">{{ saveError() }}</p>
+      }
+
+      @if (positionLockError()) {
+        <p role="alert">{{ positionLockError() }}</p>
+      }
+
+      @if (saveSuccess()) {
+        <p role="status">Las posiciones se guardaron correctamente.</p>
+      }
+
+      <button
+        class="button button-primary"
+        type="button"
+        [disabled]="!canSaveDraft() || savingDraft() || draftLoading() || hasPendingPositionLocks()"
+        (click)="savePositions()">
+        {{ savingDraft() ? 'Guardando posiciones…' : 'Guardar posiciones' }}
+      </button>
+    </section>
+  }
+
+  <div class="formation-layout">
+    <article class="panel formation-panel">
+      <div class="formation-toolbar">
+        <div>
+          <span class="panel-kicker">VISTA PREVIA DEL ESCENARIO</span>
+          <h2>{{ selectedChoirName() || 'Escenario' }}</h2>
+        </div>
+        <span class="stage-tag">ESCENARIO</span>
+      </div>
+
+      <app-formation-stage
+        [singers]="stageSingers()"
+        [directorName]="auth.currentDirector()?.displayName ?? null"
+        [loading]="choirsLoading()"
+        [singersLoading]="selectedChoirId() !== null && singersStore.loadingByChoir()[choirKey()]"
+        [error]="selectedChoirId() !== null ? singersStore.errorsByChoir()[choirKey()] ?? null : null"
+        [draftLoading]="draftLoading()"
+        [hasDraft]="selectedFormationId() === null || selectedDraft() !== null"
+        [canEdit]="canSaveDraft()"
+        [saving]="savingDraft()"
+        [pendingPositionIds]="pendingPositionIds()"
+        (positionChanged)="updateStagePosition($event)"
+        (removeSinger)="toggleSingerInFormation($event)"
+        (toggleLock)="togglePositionLock($event)"
+        (retry)="retrySingers()">
+      </app-formation-stage>
+
+    </article>
+    <aside class="panel formation-details">
+      <span class="panel-kicker">ELENCO DEL CORO</span>
+      <h2>Integrantes</h2>
+      @if (selectedChoirId() === null) {
+        <p>Elegí un coro para consultar su elenco.</p>
+      } @else if (singersStore.loadingByChoir()[choirKey()]) {
+        <div
+          class="singer-list-skeleton"
+          role="status"
+          aria-label="Cargando elenco"
+          aria-busy="true">
+          <span class="singer-skeleton-row" aria-hidden="true">
+            <span class="singer-skeleton-avatar"></span>
+            <span class="singer-skeleton-copy">
+              <span class="skeleton-line skeleton-line-primary"></span>
+              <span class="skeleton-line skeleton-line-secondary"></span>
+            </span>
+          </span>
+          <span class="singer-skeleton-row" aria-hidden="true">
+            <span class="singer-skeleton-avatar"></span>
+            <span class="singer-skeleton-copy">
+              <span class="skeleton-line skeleton-line-primary"></span>
+              <span class="skeleton-line skeleton-line-secondary"></span>
+            </span>
+          </span>
+          <span class="singer-skeleton-row" aria-hidden="true">
+            <span class="singer-skeleton-avatar"></span>
+            <span class="singer-skeleton-copy">
+              <span class="skeleton-line skeleton-line-primary"></span>
+              <span class="skeleton-line skeleton-line-secondary"></span>
+            </span>
+          </span>
+          <span class="singer-skeleton-row" aria-hidden="true">
+            <span class="singer-skeleton-avatar"></span>
+            <span class="singer-skeleton-copy">
+              <span class="skeleton-line skeleton-line-primary"></span>
+              <span class="skeleton-line skeleton-line-secondary"></span>
+            </span>
+          </span>
+          <span class="singer-skeleton-row" aria-hidden="true">
+            <span class="singer-skeleton-avatar"></span>
+            <span class="singer-skeleton-copy">
+              <span class="skeleton-line skeleton-line-primary"></span>
+              <span class="skeleton-line skeleton-line-secondary"></span>
+            </span>
+          </span>
+        </div>
+      } @else if (singersStore.errorsByChoir()[choirKey()]) {
+        <p role="alert">{{ singersStore.errorsByChoir()[choirKey()] }}</p>
+        <button
+          class="button button-primary"
+          type="button"
+          (click)="retrySingers()">Reintentar</button>
+      } @else {
+        <p>
+          {{ selectedSingers().length }}
+          {{ selectedSingers().length === 1 ? 'integrante cargado' : 'integrantes cargados' }}.
+        </p>
+        @if (selectedSingers().length === 0) {
+          <p class="muted-label">Este coro no tiene integrantes activos para mostrar.</p>
+        } @else {
+          <ul class="singer-list">
+            @for (singer of selectedSingers(); track singer.id) {
+              <li>
+                <div class="singer-list-copy">
+                  <strong>{{ singer.displayName }}</strong>
+                  <span>{{ singer.voicePart || 'Voz sin especificar' }}</span>
+                </div>
+                @if (selectedDraft()) {
+                  <button
+                    type="button"
+                    class="singer-list-action"
+                    [disabled]="savingDraft() || draftLoading()"
+                    [attr.aria-label]="(isSingerInFormation(singer.id) ? 'Quitar ' : 'Agregar ') + singer.displayName + (isSingerInFormation(singer.id) ? ' de' : ' a') + ' la formación'"
+                    (click)="toggleSingerInFormation(singer.id)">
+                    {{ isSingerInFormation(singer.id) ? 'Quitar' : 'Agregar' }}
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        }
+      }
+      <p class="muted-label">
+        Las voces se muestran según los datos del backend; no se presupone un catálogo fijo.
+      </p>
+    </aside>
+  </div>
+</section>

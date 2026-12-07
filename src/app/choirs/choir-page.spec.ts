@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 
 import { Choir } from './choir.model';
 import { ChoirsApiService } from './choirs-api.service';
-import { ChoirPage } from '../pages';
+import { ChoirPage } from '../pages/choir/choir.page';
 
 describe('ChoirPage', () => {
   let component: ChoirPage;

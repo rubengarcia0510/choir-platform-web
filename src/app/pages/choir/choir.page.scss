@@ -1,0 +1,38 @@
+/* Estilos específicos de la página, trasladados desde src/app/pages.scss (CHOIR-169).
+   Los estilos compartidos entre páginas, el shell y otros componentes permanecen en esa hoja global. */
+
+:host {
+  display: block;
+}
+
+.choir-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.choir-list {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  margin: 20px 0 0;
+  list-style: none;
+}
+
+.choir-item {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  h3 { margin: 0; }
+  p { margin: 7px 0 0; }
+}
+
+.choir-item-archived { opacity: .7; }
+
+.choir-empty {
+  padding: 20px 0;
+  h3 { margin-bottom: 8px; }
+}

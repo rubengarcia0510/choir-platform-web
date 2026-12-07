@@ -1,0 +1,26 @@
+/* Estilos específicos de la página, trasladados desde src/app/pages.scss (CHOIR-169).
+   Los estilos compartidos entre páginas, el shell y otros componentes permanecen en esa hoja global. */
+
+.formation-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  h2 { margin-top: 9px; }
+}
+
+.singer-list-skeleton{display:grid;gap:18px;margin-top:27px}
+
+.singer-skeleton-row{display:flex;align-items:center;gap:12px}
+
+.singer-skeleton-copy{display:grid;flex:1;gap:8px}
+
+.skeleton-line-primary{width:68%;height:9px}
+
+.skeleton-line-secondary{width:43%}
+
+.formation-create-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
