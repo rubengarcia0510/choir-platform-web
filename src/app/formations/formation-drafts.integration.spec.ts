@@ -4,7 +4,7 @@ import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 import { ChoirsApiService } from '../choirs/choirs-api.service';
-import { FormationsPage } from '../pages';
+import { FormationsPage } from '../pages/formations/formations.page';
 import { Singer } from '../singers/singer.model';
 import { SingersStore } from '../singers/singers.store';
 import { FormationDraftsApiService } from './formation-drafts-api.service';

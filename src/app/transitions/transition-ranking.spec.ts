@@ -8,7 +8,7 @@ import { AuthService } from '../auth/auth.service';
 import { ChoirsApiService } from '../choirs/choirs-api.service';
 import { FormationDraftsApiService } from '../formations/formation-drafts-api.service';
 import { SingersStore } from '../singers/singers.store';
-import { FormationsPage } from '../pages';
+import { FormationsPage } from '../pages/formations/formations.page';
 import { TransitionsApiService } from './transitions-api.service';
 import {
   TransitionAlternativeRankingResult,

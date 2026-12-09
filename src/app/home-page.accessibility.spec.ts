@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { HomePage } from './pages';
+import { HomePage } from './pages/home/home.page';
 
 describe('HomePage - accesibilidad de la ilustración CHOIR-139', () => {
   let fixture: ComponentFixture<HomePage>;

@@ -1,16 +1,16 @@
 import { signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AuthService } from './auth/auth.service';
+import { AuthService } from '../../auth/auth.service';
 import { TestBed } from '@angular/core/testing';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
-import { ChoirsApiService } from './choirs/choirs-api.service';
-import { FormationsPage } from './pages';
-import { Singer } from './singers/singer.model';
-import { SingersStore } from './singers/singers.store';
-import { FormationDraftsApiService } from './formations/formation-drafts-api.service';
-import { TransitionsApiService } from './transitions/transitions-api.service';
+import { ChoirsApiService } from '../../choirs/choirs-api.service';
+import { FormationsPage } from './formations.page';
+import { Singer } from '../../singers/singer.model';
+import { SingersStore } from '../../singers/singers.store';
+import { FormationDraftsApiService } from '../../formations/formation-drafts-api.service';
+import { TransitionsApiService } from '../../transitions/transitions-api.service';
 
 describe('FormationsPage - editor de escenario CHOIR-21', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<FormationsPage>>;

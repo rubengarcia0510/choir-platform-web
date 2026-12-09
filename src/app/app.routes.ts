@@ -5,7 +5,7 @@ import { directorGuard } from './auth/director.guard';
 export const routes: Routes = [
   {
     path: '',
-    loadComponent: () => import('./pages').then((m) => m.HomePage),
+    loadComponent: () => import('./pages/home/home.page').then((m) => m.HomePage),
   },
   {
     path: 'ingresar',
@@ -30,20 +30,20 @@ export const routes: Routes = [
       },
       {
         path: 'coro',
-        loadComponent: () => import('./pages').then((m) => m.ChoirPage),
+        loadComponent: () => import('./pages/choir/choir.page').then((m) => m.ChoirPage),
       },
       {
         path: 'conciertos',
-        loadComponent: () => import('./pages').then((m) => m.ConcertsPage),
+        loadComponent: () => import('./pages/concerts/concerts.page').then((m) => m.ConcertsPage),
       },
       {
         path: 'formaciones',
-        loadComponent: () => import('./pages').then((m) => m.FormationsPage),
+        loadComponent: () => import('./pages/formations/formations.page').then((m) => m.FormationsPage),
       },
     ],
   },
   {
     path: '**',
-    loadComponent: () => import('./pages').then((m) => m.NotFoundPage),
+    loadComponent: () => import('./pages/not-found/not-found.page').then((m) => m.NotFoundPage),
   },
 ];
