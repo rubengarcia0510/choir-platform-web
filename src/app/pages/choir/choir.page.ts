@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { Choir } from '../../choirs/choir.model';
 import { ChoirsApiService } from '../../choirs/choirs-api.service';
-import { ChoirSingersComponent } from '../../singers/choir-singers.component';
+import { ChoirSingersComponent } from '../../singers/choir-singers/choir-singers.component';
 
 @Component({
   standalone: true,

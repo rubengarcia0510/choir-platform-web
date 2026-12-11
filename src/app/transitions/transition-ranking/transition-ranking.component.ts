@@ -1,6 +1,6 @@
 import { Component, Input } from '@angular/core';
 
-import { TransitionAlternativeRankingResult } from './transition.model';
+import { TransitionAlternativeRankingResult } from '../transition.model';
 
 @Component({
   selector: 'app-transition-ranking',
