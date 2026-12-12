@@ -2,11 +2,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
 import { vi } from 'vitest';
 
-import { OptimizationPreferencesApiService } from './optimization-preferences-api.service';
+import { OptimizationPreferencesApiService } from '../optimization-preferences-api.service';
 import {
   DEFAULT_OPTIMIZATION_PREFERENCES,
   OptimizationPreferences
-} from './optimization-preferences.model';
+} from '../optimization-preferences.model';
 import { OptimizationPreferencesComponent } from './optimization-preferences.component';
 
 describe('OptimizationPreferencesComponent', () => {

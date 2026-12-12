@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import { FormationStageComponent } from './formation-stage.component';
-import { FormationStageSinger } from './formation-stage.model';
+import { FormationStageSinger } from '../formation-stage.model';
 
 describe('FormationStageComponent keyboard Tab cancellation', () => {
   const singer: FormationStageSinger = {

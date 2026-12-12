@@ -11,9 +11,9 @@ import { Choir } from '../../choirs/choir.model';
 import { ChoirsApiService } from '../../choirs/choirs-api.service';
 import { SingersStore } from '../../singers/singers.store';
 import { FormationDraftsApiService } from '../../formations/formation-drafts-api.service';
-import { FormationStageComponent } from '../../formations/formation-stage.component';
-import { TransitionRankingComponent } from '../../transitions/transition-ranking.component';
-import { OptimizationPreferencesComponent } from '../../optimization/optimization-preferences.component';
+import { FormationStageComponent } from '../../formations/formation-stage/formation-stage.component';
+import { TransitionRankingComponent } from '../../transitions/transition-ranking/transition-ranking.component';
+import { OptimizationPreferencesComponent } from '../../optimization/optimization-preferences/optimization-preferences.component';
 import { FormationStageSinger } from '../../formations/formation-stage.model';
 import { mapFormationStageSingers } from '../../formations/formation-stage.mapper';
 import {

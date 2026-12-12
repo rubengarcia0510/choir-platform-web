@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 
-import { FormationStageSinger } from './formation-stage.model';
+import { FormationStageSinger } from '../formation-stage.model';
 
 interface DragSession {
   singerId: number;

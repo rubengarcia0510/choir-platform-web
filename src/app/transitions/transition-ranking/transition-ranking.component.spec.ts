@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { TransitionRankingComponent } from './transition-ranking.component';
-import { TransitionAlternativeRankingResult } from './transition.model';
+import { TransitionAlternativeRankingResult } from '../transition.model';
 
 describe('TransitionRankingComponent', () => {
   let fixture: ComponentFixture<TransitionRankingComponent>;

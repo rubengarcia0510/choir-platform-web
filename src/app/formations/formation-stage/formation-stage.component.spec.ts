@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
 import { FormationStageComponent } from './formation-stage.component';
-import { FormationStageSinger } from './formation-stage.model';
+import { FormationStageSinger } from '../formation-stage.model';
 
 describe('FormationStageComponent', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<FormationStageComponent>>;

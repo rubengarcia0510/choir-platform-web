@@ -2,11 +2,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
 import { ChoirSingersComponent } from './choir-singers.component';
-import { Singer } from './singer.model';
-import { SingersApiService } from './singers-api.service';
-import { SingersStore } from './singers.store';
-import { VocalSection } from './vocal-section.model';
-import { VocalSectionsApiService } from './vocal-sections-api.service';
+import { Singer } from '../singer.model';
+import { SingersApiService } from '../singers-api.service';
+import { SingersStore } from '../singers.store';
+import { VocalSection } from '../vocal-section.model';
+import { VocalSectionsApiService } from '../vocal-sections-api.service';
 
 describe('ChoirSingersComponent', () => {
   let fixture: ComponentFixture<ChoirSingersComponent>;
