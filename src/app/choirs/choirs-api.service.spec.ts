@@ -5,6 +5,8 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { CsrfTokenPort } from '../auth/application/ports/csrf-token.port';
+import { AuthHttpAdapter } from '../auth/infrastructure/http/auth-http.adapter';
 import { ChoirsApiService, ChoirRequest } from './choirs-api.service';
 import { Choir } from './choir.model';
 
@@ -28,7 +30,9 @@ describe('ChoirsApiService', () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
-        provideHttpClientTesting()
+        provideHttpClientTesting(),
+        AuthHttpAdapter,
+        { provide: CsrfTokenPort, useExisting: AuthHttpAdapter }
       ]
     });
 

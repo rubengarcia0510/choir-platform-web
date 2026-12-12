@@ -5,6 +5,8 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { CsrfTokenPort } from '../auth/application/ports/csrf-token.port';
+import { AuthHttpAdapter } from '../auth/infrastructure/http/auth-http.adapter';
 import {
   VocalSectionRequest,
   VocalSectionsApiService
@@ -33,7 +35,9 @@ describe('VocalSectionsApiService', () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
-        provideHttpClientTesting()
+        provideHttpClientTesting(),
+        AuthHttpAdapter,
+        { provide: CsrfTokenPort, useExisting: AuthHttpAdapter }
       ]
     });
 

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
+import { AuthService } from '../auth/auth.service';
 import { ChoirsApiService } from '../choirs/choirs-api.service';
 import { FormationsPage } from '../pages/formations/formations.page';
 import { Singer } from '../singers/singer.model';
@@ -111,6 +112,10 @@ describe('FormationsPage - integración de borradores CHOIR-21', () => {
     await TestBed.configureTestingModule({
       imports: [FormationsPage],
       providers: [
+        {
+          provide: AuthService,
+          useValue: { currentDirector: signal(null) }
+        },
         {
           provide: ChoirsApiService,
           useValue: {

@@ -35,10 +35,18 @@ export class App {
       .subscribe((event) => this.updateLayout(event.urlAfterRedirects));
 
     if (isPlatformBrowser(this.platformId)) {
-      this.auth.loadSession().subscribe(() => {
-        this.updateLayout(this.router.url);
+      this.auth.loadSession().subscribe({
+        next: () => this.updateLayout(this.router.url),
+        error: () => this.updateLayout(this.router.url)
       });
     }
+  }
+
+  retrySessionRestore(): void {
+    this.auth.loadSession().subscribe({
+      next: () => this.updateLayout(this.router.url),
+      error: () => this.updateLayout(this.router.url)
+    });
   }
 
   logout(): void {

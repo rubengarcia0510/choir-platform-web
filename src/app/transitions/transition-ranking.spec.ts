@@ -7,6 +7,8 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { ChoirsApiService } from '../choirs/choirs-api.service';
 import { FormationDraftsApiService } from '../formations/formation-drafts-api.service';
+import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../optimization/optimization-preferences.model';
+import { OptimizationPreferencesApiService } from '../optimization/optimization-preferences-api.service';
 import { SingersStore } from '../singers/singers.store';
 import { FormationsPage } from '../pages/formations/formations.page';
 import { TransitionsApiService } from './transitions-api.service';
@@ -277,6 +279,13 @@ describe('CHOIR-116 - ranking y explicación de alternativas', () => {
             loadingByChoir,
             errorsByChoir,
             loadSingers: vi.fn()
+          }
+        },
+        {
+          provide: OptimizationPreferencesApiService,
+          useValue: {
+            get: vi.fn().mockReturnValue(of(DEFAULT_OPTIMIZATION_PREFERENCES)),
+            update: vi.fn().mockReturnValue(of(DEFAULT_OPTIMIZATION_PREFERENCES))
           }
         }
       ]

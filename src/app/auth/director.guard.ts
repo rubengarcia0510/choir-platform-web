@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
+import { map } from 'rxjs';
 
 import { AuthService } from './auth.service';
 
@@ -13,7 +13,6 @@ export const directorGuard: CanActivateFn = () => {
       director !== null
         ? true
         : router.createUrlTree(['/ingresar'])
-    ),
-    catchError(() => of(router.createUrlTree(['/ingresar'])))
+    )
   );
 };

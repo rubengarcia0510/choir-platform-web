@@ -1,15 +1,21 @@
 import { TestBed } from '@angular/core/testing';
+import { signal, WritableSignal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { App } from './app';
 import { routes } from './app.routes';
-import { AuthService, DirectorSession } from './auth/auth.service';
+import { AuthService } from './auth/auth.service';
+import { CsrfTokenPort } from './auth/application/ports/csrf-token.port';
+import { DirectorSession } from './auth/domain/auth.models';
+import { AuthHttpAdapter } from './auth/infrastructure/http/auth-http.adapter';
 
 describe('App shell - CHOIR-11 / CHOIR-64', () => {
   let session: DirectorSession | null;
   let sessionToRestore: DirectorSession | null;
   let loadSessionCalls: number;
+  let sessionError: WritableSignal<string | null>;
+  let restoreFailure: Error | null;
 
   const testDirector: DirectorSession = {
     id: 1,
@@ -21,16 +27,26 @@ describe('App shell - CHOIR-11 / CHOIR-64', () => {
     session = null;
     sessionToRestore = null;
     loadSessionCalls = 0;
+    sessionError = signal<string | null>(null);
+    restoreFailure = null;
 
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
         provideRouter(routes),
+        AuthHttpAdapter,
+        { provide: CsrfTokenPort, useExisting: AuthHttpAdapter },
         {
           provide: AuthService,
           useValue: {
             loadSession: () => {
               loadSessionCalls++;
+              sessionError.set(null);
+
+              if (restoreFailure) {
+                sessionError.set('No pudimos comprobar la sesión.');
+                return throwError(() => restoreFailure);
+              }
 
               if (sessionToRestore !== null) {
                 session = sessionToRestore;
@@ -41,6 +57,7 @@ describe('App shell - CHOIR-11 / CHOIR-64', () => {
             currentDirector: () => session,
             isAuthenticated: () => session !== null,
             isLoading: () => false,
+            sessionError,
             logout: () => of(undefined),
             clearSession: () => {
               session = null;
@@ -73,6 +90,25 @@ describe('App shell - CHOIR-11 / CHOIR-64', () => {
       .toContain('Mi espacio');
     expect(element.querySelector('.login-link')?.getAttribute('href'))
       .toBe('/app/coro');
+  });
+
+  it('surfaces session restoration failures and allows retrying', () => {
+    restoreFailure = new Error('Temporary service failure');
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
+      .toContain('No pudimos comprobar la sesión');
+
+    restoreFailure = null;
+    const retry = fixture.nativeElement.querySelector(
+      '.session-message button'
+    ) as HTMLButtonElement;
+    retry.click();
+    fixture.detectChanges();
+
+    expect(loadSessionCalls).toBe(2);
+    expect(fixture.nativeElement.querySelector('.session-message')).toBeNull();
   });
 
   it('shows public navigation outside the workspace', async () => {

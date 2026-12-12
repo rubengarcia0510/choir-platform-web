@@ -1,145 +1,109 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { Injectable, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, switchMap, tap, throwError } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import {
+  Observable,
+  catchError,
+  defer,
+  finalize,
+  of,
+  shareReplay,
+  tap,
+  throwError
+} from 'rxjs';
 
-export interface DirectorSession {
-  id: number;
-  displayName: string;
-  email: string;
-}
-
-export interface RegistrationResponse {
-  message: string;
-}
-
-export interface EmailVerificationResponse {
-  message: string;
-}
-
-interface CsrfResponse {
-  token: string;
-}
+import { AuthPort } from './application/ports/auth.port';
+import { AuthSessionPort } from './application/ports/auth-session.port';
+import {
+  AuthError,
+  DirectorSession,
+  EmailVerificationResponse,
+  RegistrationResponse
+} from './domain/auth.models';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly apiUrl = '/api/auth';
+  private readonly auth = inject(AuthPort);
+  private readonly session = inject(AuthSessionPort);
+  private sessionLoadRequest: Observable<DirectorSession | null> | null = null;
 
-  readonly currentDirector = signal<DirectorSession | null>(null);
-  readonly isAuthenticated = signal(false);
-  readonly isLoading = signal(false);
-
-  constructor(private readonly http: HttpClient) {}
+  readonly currentDirector = this.session.currentDirector;
+  readonly isAuthenticated = this.session.isAuthenticated;
+  readonly isLoading = this.session.isLoading;
+  readonly sessionError = this.session.sessionError;
 
   loadSession(): Observable<DirectorSession | null> {
-    this.isLoading.set(true);
+    if (this.sessionLoadRequest) {
+      return this.sessionLoadRequest;
+    }
 
-    return this.http
-      .get<DirectorSession>(`${this.apiUrl}/me`, {
-        withCredentials: true,
-      })
-      .pipe(
-        tap((director) => this.setDirector(director)),
-        catchError((error: HttpErrorResponse) => {
-          this.setDirector(null);
+    this.session.setLoading(true);
+    this.session.setSessionError(null);
+
+    const request = defer(() => this.auth.loadSession()).pipe(
+      tap(director => this.session.setDirector(director))
+    );
+    let sharedRequest: Observable<DirectorSession | null>;
+    sharedRequest = request.pipe(
+      catchError(error => {
+        if (error instanceof AuthError && error.status === 401) {
+          this.session.clearSession();
           return of(null);
-        }),
-        finalize(() => this.isLoading.set(false)),
-      );
+        }
+
+        this.session.setSessionError(
+          'No pudimos comprobar la sesión. Revisá tu conexión e intentá nuevamente.'
+        );
+        return throwError(() => error);
+      }),
+      finalize(() => {
+        this.session.setLoading(false);
+
+        if (this.sessionLoadRequest === sharedRequest) {
+          this.sessionLoadRequest = null;
+        }
+      }),
+      shareReplay({ bufferSize: 1, refCount: false })
+    );
+
+    this.sessionLoadRequest = sharedRequest;
+    return sharedRequest;
   }
 
   login(email: string, password: string): Observable<DirectorSession> {
-    this.isLoading.set(true);
+    this.session.setLoading(true);
+    this.session.setSessionError(null);
 
-    return this.getCsrfToken().pipe(
-      switchMap((token) =>
-        this.http.post<DirectorSession>(
-          `${this.apiUrl}/login`,
-          { email, password },
-          {
-            headers: new HttpHeaders({ 'X-CSRF-TOKEN': token }),
-            withCredentials: true,
-          },
-        ),
-      ),
-      tap((director) => this.setDirector(director)),
-      finalize(() => this.isLoading.set(false)),
+    return this.auth.login(email, password).pipe(
+      tap(director => this.session.setDirector(director)),
+      finalize(() => this.session.setLoading(false))
     );
   }
 
-  register(displayName: string, email: string, password: string): Observable<RegistrationResponse> {
-    return this.getCsrfToken().pipe(
-      switchMap((token) =>
-        this.http.post<RegistrationResponse>(
-          `${this.apiUrl}/register`,
-          { displayName, email, password },
-          {
-            headers: new HttpHeaders({ 'X-CSRF-TOKEN': token }),
-            withCredentials: true,
-          },
-        ),
-      ),
-    );
+  register(
+    displayName: string,
+    email: string,
+    password: string
+  ): Observable<RegistrationResponse> {
+    return this.auth.register(displayName, email, password);
   }
 
   verifyEmail(token: string): Observable<EmailVerificationResponse> {
-    return this.getCsrfToken().pipe(
-      switchMap((csrfToken) =>
-        this.http.post<EmailVerificationResponse>(
-          `${this.apiUrl}/verify-email`,
-          { token },
-          {
-            headers: new HttpHeaders({ 'X-CSRF-TOKEN': csrfToken }),
-            withCredentials: true,
-          },
-        ),
-      ),
-    );
+    return this.auth.verifyEmail(token);
   }
 
   logout(): Observable<void> {
-    this.isLoading.set(true);
+    this.session.setLoading(true);
 
-    return this.getCsrfToken().pipe(
-      switchMap((token) =>
-        this.http.post<void>(
-          `${this.apiUrl}/logout`,
-          {},
-          {
-            headers: new HttpHeaders({ 'X-CSRF-TOKEN': token }),
-            withCredentials: true,
-          },
-        ),
-      ),
-      tap(() => this.setDirector(null)),
-      finalize(() => this.isLoading.set(false)),
-      catchError((error) => {
-        this.setDirector(null);
+    return this.auth.logout().pipe(
+      tap(() => this.session.clearSession()),
+      finalize(() => this.session.setLoading(false)),
+      catchError(error => {
+        this.session.clearSession();
         return throwError(() => error);
-      }),
+      })
     );
   }
 
-  getCsrfToken(): Observable<string> {
-    return this.http
-      .get<CsrfResponse>(`${this.apiUrl}/csrf`, {
-        withCredentials: true,
-      })
-      .pipe(
-        map((response) => {
-          if (!response.token) {
-            throw new Error('El backend no devolvió el token CSRF.');
-          }
-          return response.token;
-        }),
-      );
-  }
-
   clearSession(): void {
-    this.setDirector(null);
-  }
-
-  private setDirector(director: DirectorSession | null): void {
-    this.currentDirector.set(director);
-    this.isAuthenticated.set(director !== null);
+    this.session.clearSession();
   }
 }

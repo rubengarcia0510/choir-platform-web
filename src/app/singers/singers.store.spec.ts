@@ -4,6 +4,8 @@ import {
   HttpTestingController,
   provideHttpClientTesting
 } from '@angular/common/http/testing';
+import { CsrfTokenPort } from '../auth/application/ports/csrf-token.port';
+import { AuthHttpAdapter } from '../auth/infrastructure/http/auth-http.adapter';
 
 import { Singer } from './singer.model';
 import { SingersStore } from './singers.store';
@@ -28,7 +30,9 @@ describe('SingersStore', () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
-        provideHttpClientTesting()
+        provideHttpClientTesting(),
+        AuthHttpAdapter,
+        { provide: CsrfTokenPort, useExisting: AuthHttpAdapter }
       ]
     });
 
