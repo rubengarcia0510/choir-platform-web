@@ -54,5 +54,6 @@ export class AuthSessionStore extends AuthSessionPort {
     this.beginSessionGeneration();
     this.directorState.next(null);
     this.loadingState.next(false);
+    this.sessionErrorState.next(null);
   }
 }

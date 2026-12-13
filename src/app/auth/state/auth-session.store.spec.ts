@@ -17,11 +17,13 @@ describe('AuthSessionStore', () => {
     store = TestBed.inject(AuthSessionStore);
   });
 
-  it('derives authentication state from the current director', () => {
+  it('clears session data and errors when clearing authentication', () => {
     expect(store.currentDirector()).toBeNull();
     expect(store.isAuthenticated()).toBe(false);
 
     store.setDirector(director);
+    store.setLoading(true);
+    store.setSessionError('Session unavailable');
 
     expect(store.currentDirector()).toEqual(director);
     expect(store.isAuthenticated()).toBe(true);
@@ -30,6 +32,8 @@ describe('AuthSessionStore', () => {
 
     expect(store.currentDirector()).toBeNull();
     expect(store.isAuthenticated()).toBe(false);
+    expect(store.isLoading()).toBe(false);
+    expect(store.sessionError()).toBeNull();
   });
 
   it('keeps loading and restoration errors independent from session state', () => {
