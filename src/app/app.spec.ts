@@ -6,9 +6,9 @@ import { of, throwError } from 'rxjs';
 import { App } from './app';
 import { routes } from './app.routes';
 import { AuthService } from './auth/auth.service';
-import { CsrfTokenPort } from './auth/application/ports/csrf-token.port';
 import { DirectorSession } from './auth/domain/auth.models';
 import { AuthHttpAdapter } from './auth/infrastructure/http/auth-http.adapter';
+import { CsrfTokenPort } from './core/security/csrf-token.port';
 
 describe('App shell - CHOIR-11 / CHOIR-64', () => {
   let session: DirectorSession | null;

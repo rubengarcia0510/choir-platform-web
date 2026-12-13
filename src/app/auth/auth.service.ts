@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   Observable,
   catchError,
@@ -23,27 +24,49 @@ import {
 export class AuthService {
   private readonly auth = inject(AuthPort);
   private readonly session = inject(AuthSessionPort);
-  private sessionLoadRequest: Observable<DirectorSession | null> | null = null;
+  private sessionLoadRequest: {
+    generation: number;
+    request: Observable<DirectorSession | null>;
+  } | null = null;
 
-  readonly currentDirector = this.session.currentDirector;
-  readonly isAuthenticated = this.session.isAuthenticated;
-  readonly isLoading = this.session.isLoading;
-  readonly sessionError = this.session.sessionError;
+  readonly currentDirector = toSignal(this.session.currentDirector$, {
+    initialValue: null
+  });
+  readonly isAuthenticated = toSignal(this.session.isAuthenticated$, {
+    initialValue: false
+  });
+  readonly isLoading = toSignal(this.session.isLoading$, {
+    initialValue: false
+  });
+  readonly sessionError = toSignal(this.session.sessionError$, {
+    initialValue: null
+  });
 
   loadSession(): Observable<DirectorSession | null> {
-    if (this.sessionLoadRequest) {
-      return this.sessionLoadRequest;
+    const activeGeneration = this.sessionLoadRequest;
+    if (activeGeneration
+      && this.session.isSessionGenerationCurrent(activeGeneration.generation)) {
+      return activeGeneration.request;
     }
 
+    const generation = this.session.beginSessionGeneration();
     this.session.setLoading(true);
     this.session.setSessionError(null);
 
-    const request = defer(() => this.auth.loadSession()).pipe(
-      tap(director => this.session.setDirector(director))
-    );
     let sharedRequest: Observable<DirectorSession | null>;
-    sharedRequest = request.pipe(
+    sharedRequest = defer(() => this.auth.loadSession()).pipe(
+      tap(director => {
+        if (this.session.isSessionGenerationCurrent(generation)) {
+          this.session.setDirector(director);
+        }
+      }),
       catchError(error => {
+        if (!this.session.isSessionGenerationCurrent(generation)) {
+          return error instanceof AuthError && error.status === 401
+            ? of(null)
+            : throwError(() => error);
+        }
+
         if (error instanceof AuthError && error.status === 401) {
           this.session.clearSession();
           return of(null);
@@ -55,26 +78,37 @@ export class AuthService {
         return throwError(() => error);
       }),
       finalize(() => {
-        this.session.setLoading(false);
+        if (this.session.isSessionGenerationCurrent(generation)) {
+          this.session.setLoading(false);
+        }
 
-        if (this.sessionLoadRequest === sharedRequest) {
+        if (this.sessionLoadRequest?.request === sharedRequest) {
           this.sessionLoadRequest = null;
         }
       }),
       shareReplay({ bufferSize: 1, refCount: false })
     );
 
-    this.sessionLoadRequest = sharedRequest;
+    this.sessionLoadRequest = { generation, request: sharedRequest };
     return sharedRequest;
   }
 
   login(email: string, password: string): Observable<DirectorSession> {
+    const generation = this.session.beginSessionGeneration();
     this.session.setLoading(true);
     this.session.setSessionError(null);
 
     return this.auth.login(email, password).pipe(
-      tap(director => this.session.setDirector(director)),
-      finalize(() => this.session.setLoading(false))
+      tap(director => {
+        if (this.session.isSessionGenerationCurrent(generation)) {
+          this.session.setDirector(director);
+        }
+      }),
+      finalize(() => {
+        if (this.session.isSessionGenerationCurrent(generation)) {
+          this.session.setLoading(false);
+        }
+      })
     );
   }
 
@@ -91,13 +125,18 @@ export class AuthService {
   }
 
   logout(): Observable<void> {
+    const generation = this.session.beginSessionGeneration();
     this.session.setLoading(true);
 
     return this.auth.logout().pipe(
-      tap(() => this.session.clearSession()),
-      finalize(() => this.session.setLoading(false)),
+      tap(() => this.clearSessionIfCurrent(generation)),
+      finalize(() => {
+        if (this.session.isSessionGenerationCurrent(generation)) {
+          this.clearSessionIfCurrent(generation);
+        }
+      }),
       catchError(error => {
-        this.session.clearSession();
+        this.clearSessionIfCurrent(generation);
         return throwError(() => error);
       })
     );
@@ -105,5 +144,11 @@ export class AuthService {
 
   clearSession(): void {
     this.session.clearSession();
+  }
+
+  private clearSessionIfCurrent(generation: number): void {
+    if (this.session.isSessionGenerationCurrent(generation)) {
+      this.session.clearSession();
+    }
   }
 }

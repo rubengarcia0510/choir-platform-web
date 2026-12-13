@@ -2,8 +2,8 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, switchMap, throwError } from 'rxjs';
 
+import { CsrfTokenPort } from '../../../core/security/csrf-token.port';
 import { AuthPort } from '../../application/ports/auth.port';
-import { CsrfTokenPort } from '../../application/ports/csrf-token.port';
 import {
   AuthError,
   DirectorSession,

@@ -4,8 +4,8 @@ import {
   HttpTestingController,
   provideHttpClientTesting
 } from '@angular/common/http/testing';
-import { CsrfTokenPort } from '../auth/application/ports/csrf-token.port';
 import { AuthHttpAdapter } from '../auth/infrastructure/http/auth-http.adapter';
+import { CsrfTokenPort } from '../core/security/csrf-token.port';
 
 import { Singer } from './singer.model';
 import { SingersStore } from './singers.store';

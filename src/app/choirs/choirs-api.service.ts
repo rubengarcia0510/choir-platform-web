@@ -2,7 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap } from 'rxjs';
 
-import { CsrfTokenPort } from '../auth/application/ports/csrf-token.port';
+import { CsrfTokenPort } from '../core/security/csrf-token.port';
 import { Choir } from './choir.model';
 
 export interface ChoirRequest {

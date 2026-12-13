@@ -17,6 +17,10 @@ function source(path) {
   return readFileSync(join(appRoot, path), 'utf8');
 }
 
+function imports(content) {
+  return Array.from(content.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g), match => match[1]);
+}
+
 function requireCondition(condition, message) {
   if (!condition) {
     throw new Error(message);
@@ -25,8 +29,24 @@ function requireCondition(condition, message) {
 
 const coreAuthPaths = [
   join(appRoot, 'auth', 'domain'),
-  join(appRoot, 'auth', 'application')
+  join(appRoot, 'auth', 'application'),
+  join(appRoot, 'core', 'security')
 ];
+
+const authDomainRoot = join(appRoot, 'auth', 'domain');
+for (const path of sourceFiles(authDomainRoot)) {
+  const content = readFileSync(path, 'utf8');
+  requireCondition(
+    !/@angular\/|@angular\/common\/http|\bHttpClient\b/.test(content),
+    `Forbidden framework or HTTP dependency in auth domain file ${path}`
+  );
+  requireCondition(
+    !imports(content).some(specifier =>
+      /(?:^|\/)(?:application|infrastructure|state)(?:\/|$)/.test(specifier)
+    ),
+    `Auth domain must not depend on application, infrastructure, or state: ${path}`
+  );
+}
 
 for (const directory of coreAuthPaths) {
   for (const path of sourceFiles(directory)) {
@@ -35,6 +55,14 @@ for (const directory of coreAuthPaths) {
       !/@angular\/common\/http|\bHttpClient\b|\bAuthHttpAdapter\b|from\s+['"][^'"]*infrastructure/.test(content),
       `Forbidden HTTP or infrastructure dependency in ${path}`
     );
+    if (directory.endsWith(join('auth', 'application'))) {
+      requireCondition(
+        !imports(content).some(specifier =>
+          /(?:^|\/)(?:infrastructure|state)(?:\/|$)/.test(specifier)
+        ),
+        `Auth application must not depend on infrastructure or state: ${path}`
+      );
+    }
   }
 }
 
@@ -48,6 +76,13 @@ requireCondition(
   'The auth interceptor must use the session state contract.'
 );
 
+const sessionPort = source('auth/application/ports/auth-session.port.ts');
+requireCondition(
+  /\bObservable</.test(sessionPort)
+    && !/@angular\/core|\bSignal\b/.test(sessionPort),
+  'The auth session port must use framework-independent observable state.'
+);
+
 for (const path of [
   'choirs/choirs-api.service.ts',
   'singers/singers-api.service.ts',
@@ -56,7 +91,8 @@ for (const path of [
 ]) {
   const content = source(path);
   requireCondition(
-    /\bCsrfTokenPort\b/.test(content) && !/\bAuthService\b/.test(content),
+    /from\s+['"][^'"]*core\/security\/csrf-token\.port['"]/.test(content)
+      && !/\bAuthService\b/.test(content),
     `${path} must depend on CsrfTokenPort, not AuthService.`
   );
 }

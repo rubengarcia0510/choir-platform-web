@@ -104,6 +104,76 @@ describe('AuthService', () => {
     await expect(second).resolves.toEqual(director);
   });
 
+  it('does not let a pending session restoration overwrite a successful login', async () => {
+    const staleResponse = new Subject<DirectorSession>();
+    const loggedInDirector = { ...director, id: 43 };
+    authPort.loadSession.mockReturnValue(staleResponse);
+    authPort.login.mockReturnValue(of(loggedInDirector));
+
+    const pendingRestore = firstValueFrom(service.loadSession());
+    await expect(
+      firstValueFrom(service.login('directora@example.com', 'clave'))
+    ).resolves.toEqual(loggedInDirector);
+
+    staleResponse.next(director);
+    staleResponse.complete();
+    await expect(pendingRestore).resolves.toEqual(director);
+
+    expect(store.currentDirector()).toEqual(loggedInDirector);
+  });
+
+  it('does not let a pending session restoration restore the session after logout', async () => {
+    const staleResponse = new Subject<DirectorSession>();
+    store.setDirector(director);
+    authPort.loadSession.mockReturnValue(staleResponse);
+    authPort.logout.mockReturnValue(of(undefined));
+
+    const pendingRestore = firstValueFrom(service.loadSession());
+    await expect(firstValueFrom(service.logout())).resolves.toBeUndefined();
+
+    staleResponse.next(director);
+    staleResponse.complete();
+    await expect(pendingRestore).resolves.toEqual(director);
+
+    expect(store.currentDirector()).toBeNull();
+    expect(store.isAuthenticated()).toBe(false);
+  });
+
+  it('does not let a stale 401 clear a session established by a newer login', async () => {
+    const staleResponse = new Subject<DirectorSession>();
+    const loggedInDirector = { ...director, id: 43 };
+    authPort.loadSession.mockReturnValue(staleResponse);
+    authPort.login.mockReturnValue(of(loggedInDirector));
+
+    const pendingRestore = firstValueFrom(service.loadSession());
+    await firstValueFrom(service.login('directora@example.com', 'clave'));
+
+    staleResponse.error(new AuthError('Unauthorized', 401));
+    await expect(pendingRestore).resolves.toBeNull();
+
+    expect(store.currentDirector()).toEqual(loggedInDirector);
+  });
+
+  it('does not let an older generation change loading or session error state', async () => {
+    const staleResponse = new Subject<DirectorSession>();
+    const currentDirector = { ...director, id: 43 };
+    authPort.loadSession.mockReturnValue(staleResponse);
+    authPort.login.mockReturnValue(of(currentDirector));
+
+    const staleRestore = firstValueFrom(service.loadSession());
+    await expect(
+      firstValueFrom(service.login('directora@example.com', 'clave'))
+    ).resolves.toEqual(currentDirector);
+    store.setSessionError('Newer operation error');
+
+    staleResponse.error(new AuthError('Session unavailable', 503));
+    await expect(staleRestore).rejects.toMatchObject({ status: 503 });
+
+    expect(store.currentDirector()).toEqual(currentDirector);
+    expect(store.sessionError()).toBe('Newer operation error');
+    expect(store.isLoading()).toBe(false);
+  });
+
   it('updates session state after a successful login', async () => {
     authPort.login.mockReturnValue(of(director));
 
@@ -115,6 +185,9 @@ describe('AuthService', () => {
     expect(store.currentDirector()).toEqual(director);
     expect(store.isAuthenticated()).toBe(true);
     expect(store.isLoading()).toBe(false);
+    expect(service.currentDirector()).toEqual(director);
+    expect(service.isAuthenticated()).toBe(true);
+    expect(service.isLoading()).toBe(false);
   });
 
   it('does not authenticate after registration or email verification', async () => {
