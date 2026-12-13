@@ -9,8 +9,8 @@ export const directorGuard: CanActivateFn = () => {
   const router = inject(Router);
 
   return auth.loadSession().pipe(
-    map(director =>
-      director !== null
+    map(() =>
+      auth.isAuthenticated()
         ? true
         : router.createUrlTree(['/ingresar'])
     )

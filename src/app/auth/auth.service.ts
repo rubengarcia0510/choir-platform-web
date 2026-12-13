@@ -5,10 +5,13 @@ import {
   catchError,
   defer,
   finalize,
+  map,
   of,
   shareReplay,
+  take,
   tap,
-  throwError
+  throwError,
+  withLatestFrom
 } from 'rxjs';
 
 import { AuthPort } from './application/ports/auth.port';
@@ -55,16 +58,18 @@ export class AuthService {
 
     let sharedRequest: Observable<DirectorSession | null>;
     sharedRequest = defer(() => this.auth.loadSession()).pipe(
-      tap(director => {
-        if (this.session.isSessionGenerationCurrent(generation)) {
-          this.session.setDirector(director);
+      withLatestFrom(this.session.currentDirector$),
+      map(([director, currentDirector]) => {
+        if (!this.session.isSessionGenerationCurrent(generation)) {
+          return currentDirector;
         }
+
+        this.session.setDirector(director);
+        return director;
       }),
       catchError(error => {
         if (!this.session.isSessionGenerationCurrent(generation)) {
-          return error instanceof AuthError && error.status === 401
-            ? of(null)
-            : throwError(() => error);
+          return this.session.currentDirector$.pipe(take(1));
         }
 
         if (error instanceof AuthError && error.status === 401) {
