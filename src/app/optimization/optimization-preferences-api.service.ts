@@ -2,7 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap } from 'rxjs';
 
-import { AuthService } from '../auth/auth.service';
+import { CsrfTokenPort } from '../core/security/csrf-token.port';
 import {
   OptimizationPreferences,
   UpdateOptimizationPreferencesRequest
@@ -11,7 +11,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class OptimizationPreferencesApiService {
   private readonly http = inject(HttpClient);
-  private readonly auth = inject(AuthService);
+  private readonly csrf = inject(CsrfTokenPort);
 
   get(choirId: number, concertId: number): Observable<OptimizationPreferences> {
     return this.http.get<OptimizationPreferences>(
@@ -25,7 +25,7 @@ export class OptimizationPreferencesApiService {
     concertId: number,
     request: UpdateOptimizationPreferencesRequest
   ): Observable<OptimizationPreferences> {
-    return this.auth.getCsrfToken().pipe(
+    return this.csrf.getCsrfToken().pipe(
       switchMap(token => this.http.put<OptimizationPreferences>(
         this.url(choirId, concertId),
         request,

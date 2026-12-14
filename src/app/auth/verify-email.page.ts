@@ -1,9 +1,9 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { take } from 'rxjs';
 
 import { AuthService } from './auth.service';
+import { AuthError } from './domain/auth.models';
 
 @Component({
   selector: 'app-verify-email-page',
@@ -82,11 +82,11 @@ export class VerifyEmailPage {
         error: (error: unknown) => {
           this.isLoading.set(false);
 
-          if (error instanceof HttpErrorResponse && error.status === 400) {
+          if (error instanceof AuthError && error.status === 400) {
             this.errorMessage.set(
               'El enlace es inválido, venció o ya fue utilizado. Solicitá un nuevo registro si todavía no verificaste tu cuenta.',
             );
-          } else if (error instanceof HttpErrorResponse && error.status === 0) {
+          } else if (error instanceof AuthError && error.status === 0) {
             this.errorMessage.set(
               'No pudimos conectar con el servidor. Revisá tu conexión e intentá nuevamente abriendo el enlace.',
             );

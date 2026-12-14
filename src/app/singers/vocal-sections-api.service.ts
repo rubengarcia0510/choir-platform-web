@@ -2,7 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap } from 'rxjs';
 
-import { AuthService } from '../auth/auth.service';
+import { CsrfTokenPort } from '../core/security/csrf-token.port';
 import { VocalSection } from './vocal-section.model';
 
 export interface VocalSectionRequest {
@@ -17,7 +17,7 @@ export interface UpdateVocalSectionRequest extends VocalSectionRequest {
 @Injectable({ providedIn: 'root' })
 export class VocalSectionsApiService {
   private readonly http = inject(HttpClient);
-  private readonly auth = inject(AuthService);
+  private readonly csrf = inject(CsrfTokenPort);
 
   list(choirId: number, activeOnly = true): Observable<VocalSection[]> {
     return this.http.get<VocalSection[]>(
@@ -33,7 +33,7 @@ export class VocalSectionsApiService {
     choirId: number,
     request: VocalSectionRequest
   ): Observable<VocalSection> {
-    return this.auth.getCsrfToken().pipe(
+    return this.csrf.getCsrfToken().pipe(
       switchMap(token => this.http.post<VocalSection>(
         `/api/choirs/${choirId}/vocal-sections`,
         request,
@@ -50,7 +50,7 @@ export class VocalSectionsApiService {
     sectionId: number,
     request: UpdateVocalSectionRequest
   ): Observable<VocalSection> {
-    return this.auth.getCsrfToken().pipe(
+    return this.csrf.getCsrfToken().pipe(
       switchMap(token => this.http.put<VocalSection>(
         `/api/choirs/${choirId}/vocal-sections/${sectionId}`,
         request,
@@ -63,7 +63,7 @@ export class VocalSectionsApiService {
   }
 
   deactivate(choirId: number, sectionId: number): Observable<void> {
-    return this.auth.getCsrfToken().pipe(
+    return this.csrf.getCsrfToken().pipe(
       switchMap(token => this.http.delete<void>(
         `/api/choirs/${choirId}/vocal-sections/${sectionId}`,
         {

@@ -1,145 +1,159 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { Injectable, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, switchMap, tap, throwError } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  Observable,
+  catchError,
+  defer,
+  finalize,
+  map,
+  of,
+  shareReplay,
+  take,
+  tap,
+  throwError,
+  withLatestFrom
+} from 'rxjs';
 
-export interface DirectorSession {
-  id: number;
-  displayName: string;
-  email: string;
-}
-
-export interface RegistrationResponse {
-  message: string;
-}
-
-export interface EmailVerificationResponse {
-  message: string;
-}
-
-interface CsrfResponse {
-  token: string;
-}
+import { AuthPort } from './application/ports/auth.port';
+import { AuthSessionPort } from './application/ports/auth-session.port';
+import {
+  AuthError,
+  DirectorSession,
+  EmailVerificationResponse,
+  RegistrationResponse
+} from './domain/auth.models';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly apiUrl = '/api/auth';
+  private readonly auth = inject(AuthPort);
+  private readonly session = inject(AuthSessionPort);
+  private sessionLoadRequest: {
+    generation: number;
+    request: Observable<DirectorSession | null>;
+  } | null = null;
 
-  readonly currentDirector = signal<DirectorSession | null>(null);
-  readonly isAuthenticated = signal(false);
-  readonly isLoading = signal(false);
-
-  constructor(private readonly http: HttpClient) {}
+  readonly currentDirector = toSignal(this.session.currentDirector$, {
+    initialValue: null
+  });
+  readonly isAuthenticated = toSignal(this.session.isAuthenticated$, {
+    initialValue: false
+  });
+  readonly isLoading = toSignal(this.session.isLoading$, {
+    initialValue: false
+  });
+  readonly sessionError = toSignal(this.session.sessionError$, {
+    initialValue: null
+  });
 
   loadSession(): Observable<DirectorSession | null> {
-    this.isLoading.set(true);
+    const activeGeneration = this.sessionLoadRequest;
+    if (activeGeneration
+      && this.session.isSessionGenerationCurrent(activeGeneration.generation)) {
+      return activeGeneration.request;
+    }
 
-    return this.http
-      .get<DirectorSession>(`${this.apiUrl}/me`, {
-        withCredentials: true,
-      })
-      .pipe(
-        tap((director) => this.setDirector(director)),
-        catchError((error: HttpErrorResponse) => {
-          this.setDirector(null);
+    const generation = this.session.beginSessionGeneration();
+    this.session.setLoading(true);
+    this.session.setSessionError(null);
+
+    let sharedRequest: Observable<DirectorSession | null>;
+    sharedRequest = defer(() => this.auth.loadSession()).pipe(
+      withLatestFrom(this.session.currentDirector$),
+      map(([director, currentDirector]) => {
+        if (!this.session.isSessionGenerationCurrent(generation)) {
+          return currentDirector;
+        }
+
+        this.session.setDirector(director);
+        return director;
+      }),
+      catchError(error => {
+        if (!this.session.isSessionGenerationCurrent(generation)) {
+          return this.session.currentDirector$.pipe(take(1));
+        }
+
+        if (error instanceof AuthError && error.status === 401) {
+          this.session.clearSession();
           return of(null);
-        }),
-        finalize(() => this.isLoading.set(false)),
-      );
+        }
+
+        this.session.setSessionError(
+          'No pudimos comprobar la sesión. Revisá tu conexión e intentá nuevamente.'
+        );
+        return throwError(() => error);
+      }),
+      finalize(() => {
+        if (this.session.isSessionGenerationCurrent(generation)) {
+          this.session.setLoading(false);
+        }
+
+        if (this.sessionLoadRequest?.request === sharedRequest) {
+          this.sessionLoadRequest = null;
+        }
+      }),
+      shareReplay({ bufferSize: 1, refCount: false })
+    );
+
+    this.sessionLoadRequest = { generation, request: sharedRequest };
+    return sharedRequest;
   }
 
   login(email: string, password: string): Observable<DirectorSession> {
-    this.isLoading.set(true);
+    const generation = this.session.beginSessionGeneration();
+    this.session.setLoading(true);
+    this.session.setSessionError(null);
 
-    return this.getCsrfToken().pipe(
-      switchMap((token) =>
-        this.http.post<DirectorSession>(
-          `${this.apiUrl}/login`,
-          { email, password },
-          {
-            headers: new HttpHeaders({ 'X-CSRF-TOKEN': token }),
-            withCredentials: true,
-          },
-        ),
-      ),
-      tap((director) => this.setDirector(director)),
-      finalize(() => this.isLoading.set(false)),
+    return this.auth.login(email, password).pipe(
+      tap(director => {
+        if (this.session.isSessionGenerationCurrent(generation)) {
+          this.session.setDirector(director);
+        }
+      }),
+      finalize(() => {
+        if (this.session.isSessionGenerationCurrent(generation)) {
+          this.session.setLoading(false);
+        }
+      })
     );
   }
 
-  register(displayName: string, email: string, password: string): Observable<RegistrationResponse> {
-    return this.getCsrfToken().pipe(
-      switchMap((token) =>
-        this.http.post<RegistrationResponse>(
-          `${this.apiUrl}/register`,
-          { displayName, email, password },
-          {
-            headers: new HttpHeaders({ 'X-CSRF-TOKEN': token }),
-            withCredentials: true,
-          },
-        ),
-      ),
-    );
+  register(
+    displayName: string,
+    email: string,
+    password: string
+  ): Observable<RegistrationResponse> {
+    return this.auth.register(displayName, email, password);
   }
 
   verifyEmail(token: string): Observable<EmailVerificationResponse> {
-    return this.getCsrfToken().pipe(
-      switchMap((csrfToken) =>
-        this.http.post<EmailVerificationResponse>(
-          `${this.apiUrl}/verify-email`,
-          { token },
-          {
-            headers: new HttpHeaders({ 'X-CSRF-TOKEN': csrfToken }),
-            withCredentials: true,
-          },
-        ),
-      ),
-    );
+    return this.auth.verifyEmail(token);
   }
 
   logout(): Observable<void> {
-    this.isLoading.set(true);
+    const generation = this.session.beginSessionGeneration();
+    this.session.setLoading(true);
 
-    return this.getCsrfToken().pipe(
-      switchMap((token) =>
-        this.http.post<void>(
-          `${this.apiUrl}/logout`,
-          {},
-          {
-            headers: new HttpHeaders({ 'X-CSRF-TOKEN': token }),
-            withCredentials: true,
-          },
-        ),
-      ),
-      tap(() => this.setDirector(null)),
-      finalize(() => this.isLoading.set(false)),
-      catchError((error) => {
-        this.setDirector(null);
-        return throwError(() => error);
+    return this.auth.logout().pipe(
+      tap(() => this.clearSessionIfCurrent(generation)),
+      finalize(() => {
+        if (this.session.isSessionGenerationCurrent(generation)) {
+          this.clearSessionIfCurrent(generation);
+        }
       }),
+      catchError(error => {
+        this.clearSessionIfCurrent(generation);
+        return throwError(() => error);
+      })
     );
   }
 
-  getCsrfToken(): Observable<string> {
-    return this.http
-      .get<CsrfResponse>(`${this.apiUrl}/csrf`, {
-        withCredentials: true,
-      })
-      .pipe(
-        map((response) => {
-          if (!response.token) {
-            throw new Error('El backend no devolvió el token CSRF.');
-          }
-          return response.token;
-        }),
-      );
-  }
-
   clearSession(): void {
-    this.setDirector(null);
+    this.session.clearSession();
   }
 
-  private setDirector(director: DirectorSession | null): void {
-    this.currentDirector.set(director);
-    this.isAuthenticated.set(director !== null);
+  private clearSessionIfCurrent(generation: number): void {
+    if (this.session.isSessionGenerationCurrent(generation)) {
+      this.session.clearSession();
+    }
   }
 }

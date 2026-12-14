@@ -1,9 +1,9 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { FormControl, FormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from './auth.service';
+import { AuthError } from './domain/auth.models';
 
 @Component({
   selector: 'app-register-page',
@@ -170,7 +170,7 @@ export class RegisterPage {
       error: (error: unknown) => {
         this.isSubmitting.set(false);
 
-        if (error instanceof HttpErrorResponse) {
+        if (error instanceof AuthError) {
           if (error.status === 503) {
             this.errorMessage.set(
               'El registro no está disponible por el momento. Intentá nuevamente más tarde.',

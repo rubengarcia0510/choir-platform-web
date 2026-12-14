@@ -1,10 +1,10 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
-import { AuthService, DirectorSession } from './auth.service';
+import { AuthService } from './auth.service';
+import { AuthError, DirectorSession } from './domain/auth.models';
 import { LoginPage } from './login.page';
 
 describe('LoginPage', () => {
@@ -60,7 +60,7 @@ describe('LoginPage', () => {
 
   it('shows a useful message when credentials are rejected', () => {
     auth.login.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 401 }))
+      throwError(() => new AuthError('Unauthorized', 401))
     );
     component.email = 'directora@example.com';
     component.password = 'incorrecta';

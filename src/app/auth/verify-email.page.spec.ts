@@ -1,9 +1,9 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { AuthService } from './auth.service';
+import { AuthError } from './domain/auth.models';
 import { VerifyEmailPage } from './verify-email.page';
 
 describe('VerifyEmailPage', () => {
@@ -66,10 +66,7 @@ describe('VerifyEmailPage', () => {
     auth.verifyEmail.mockReturnValue(
       throwError(
         () =>
-          new HttpErrorResponse({
-            status: 400,
-            error: { error: 'invalid_or_expired_token' },
-          }),
+          new AuthError('Bad Request', 400, 'invalid_or_expired_token'),
       ),
     );
     createComponent();
@@ -82,7 +79,7 @@ describe('VerifyEmailPage', () => {
   });
 
   it('shows a connectivity message when the backend cannot be reached', () => {
-    auth.verifyEmail.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    auth.verifyEmail.mockReturnValue(throwError(() => new AuthError('Network failure', 0)));
     createComponent();
 
     expect(fixture.componentInstance.errorMessage()).toContain(

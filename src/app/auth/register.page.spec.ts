@@ -1,10 +1,10 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { AuthService } from './auth.service';
+import { AuthError } from './domain/auth.models';
 import { RegisterPage } from './register.page';
 
 describe('RegisterPage', () => {
@@ -74,10 +74,11 @@ describe('RegisterPage', () => {
     auth.register.mockReturnValue(
       throwError(
         () =>
-          new HttpErrorResponse({
-            status: 503,
-            error: { error: 'registration_unavailable' },
-          }),
+          new AuthError(
+            'Service Unavailable',
+            503,
+            'registration_unavailable'
+          ),
       ),
     );
 
@@ -94,7 +95,7 @@ describe('RegisterPage', () => {
   });
 
   it('shows a connectivity message when the request cannot reach the server', () => {
-    auth.register.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    auth.register.mockReturnValue(throwError(() => new AuthError('Network failure', 0)));
 
     component.displayName = 'Directora';
     component.email = 'directora@example.com';

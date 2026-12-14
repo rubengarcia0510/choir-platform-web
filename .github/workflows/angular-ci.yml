@@ -27,6 +27,9 @@ jobs:
       - name: Run unit tests
         run: npx ng test --watch=false
 
+      - name: Check architecture boundaries
+        run: npm run test:architecture
+
       - name: Build Angular application
         run: npx ng build
 

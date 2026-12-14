@@ -1,15 +1,29 @@
-import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
-import { of } from 'rxjs';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Component, signal, WritableSignal } from '@angular/core';
+import { NavigationEnd, provideRouter, Router } from '@angular/router';
+import { filter, firstValueFrom, of, Subject, take, throwError } from 'rxjs';
+import { vi } from 'vitest';
 
 import { App } from './app';
 import { routes } from './app.routes';
-import { AuthService, DirectorSession } from './auth/auth.service';
+import { AuthPort } from './auth/application/ports/auth.port';
+import { AuthSessionPort } from './auth/application/ports/auth-session.port';
+import { directorGuard } from './auth/director.guard';
+import { AuthService } from './auth/auth.service';
+import { AuthError, DirectorSession } from './auth/domain/auth.models';
+import { AuthHttpAdapter } from './auth/infrastructure/http/auth-http.adapter';
+import { AuthSessionStore } from './auth/state/auth-session.store';
+import { CsrfTokenPort } from './core/security/csrf-token.port';
+
+@Component({ standalone: true, template: '' })
+class ProtectedRouteTestPage {}
 
 describe('App shell - CHOIR-11 / CHOIR-64', () => {
   let session: DirectorSession | null;
   let sessionToRestore: DirectorSession | null;
   let loadSessionCalls: number;
+  let sessionError: WritableSignal<string | null>;
+  let restoreFailure: Error | null;
 
   const testDirector: DirectorSession = {
     id: 1,
@@ -21,16 +35,26 @@ describe('App shell - CHOIR-11 / CHOIR-64', () => {
     session = null;
     sessionToRestore = null;
     loadSessionCalls = 0;
+    sessionError = signal<string | null>(null);
+    restoreFailure = null;
 
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
         provideRouter(routes),
+        AuthHttpAdapter,
+        { provide: CsrfTokenPort, useExisting: AuthHttpAdapter },
         {
           provide: AuthService,
           useValue: {
             loadSession: () => {
               loadSessionCalls++;
+              sessionError.set(null);
+
+              if (restoreFailure) {
+                sessionError.set('No pudimos comprobar la sesión.');
+                return throwError(() => restoreFailure);
+              }
 
               if (sessionToRestore !== null) {
                 session = sessionToRestore;
@@ -41,6 +65,7 @@ describe('App shell - CHOIR-11 / CHOIR-64', () => {
             currentDirector: () => session,
             isAuthenticated: () => session !== null,
             isLoading: () => false,
+            sessionError,
             logout: () => of(undefined),
             clearSession: () => {
               session = null;
@@ -73,6 +98,91 @@ describe('App shell - CHOIR-11 / CHOIR-64', () => {
       .toContain('Mi espacio');
     expect(element.querySelector('.login-link')?.getAttribute('href'))
       .toBe('/app/coro');
+  });
+
+  it('surfaces session restoration failures and allows retrying', () => {
+    restoreFailure = new Error('Temporary service failure');
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
+      .toContain('No pudimos comprobar la sesión');
+
+    restoreFailure = null;
+    const retry = fixture.nativeElement.querySelector(
+      '.session-message button'
+    ) as HTMLButtonElement;
+    retry.click();
+    fixture.detectChanges();
+
+    expect(loadSessionCalls).toBe(2);
+    expect(fixture.nativeElement.querySelector('.session-message')).toBeNull();
+  });
+
+  it('resumes the original protected route after session restoration succeeds on retry', async () => {
+    const router = TestBed.inject(Router);
+    router.resetConfig([
+      { path: '', component: ProtectedRouteTestPage },
+      { path: 'ingresar', component: ProtectedRouteTestPage },
+      {
+        path: 'app',
+        canActivate: [directorGuard],
+        children: [
+          { path: 'formaciones', component: ProtectedRouteTestPage }
+        ]
+      }
+    ]);
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await router.navigateByUrl('/');
+
+    restoreFailure = new Error('Temporary service failure');
+    let completedProtectedNavigations = 0;
+    const navigationSubscription = router.events.subscribe(event => {
+      if (event instanceof NavigationEnd
+        && event.urlAfterRedirects === '/app/formaciones') {
+        completedProtectedNavigations++;
+      }
+    });
+
+    const navigationFailure = await router.navigateByUrl('/app/formaciones').then(
+      () => null,
+      error => error
+    );
+    expect(navigationFailure).toBeTruthy();
+    expect(router.url).toBe('/');
+
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.session-message')?.textContent)
+      .toContain('No pudimos comprobar la sesión.');
+
+    restoreFailure = null;
+    sessionToRestore = testDirector;
+    const completedRetryNavigation = firstValueFrom(
+      router.events.pipe(
+        filter(
+          (event): event is NavigationEnd =>
+            event instanceof NavigationEnd
+            && event.urlAfterRedirects === '/app/formaciones'
+        ),
+        take(1)
+      )
+    );
+    const retry = fixture.nativeElement.querySelector(
+      '.session-message button'
+    ) as HTMLButtonElement;
+    retry.click();
+    const callsAfterRetry = loadSessionCalls;
+
+    await completedRetryNavigation;
+    fixture.detectChanges();
+
+    expect(router.url).toBe('/app/formaciones');
+    expect(session).toEqual(testDirector);
+    expect(completedProtectedNavigations).toBe(1);
+    expect(loadSessionCalls).toBe(callsAfterRetry);
+    navigationSubscription.unsubscribe();
   });
 
   it('shows public navigation outside the workspace', async () => {
@@ -223,5 +333,207 @@ describe('App shell - CHOIR-11 / CHOIR-64', () => {
       expect(document.activeElement).toBe(main);
       expect(click.defaultPrevented).toBe(true);
     });
+  });
+});
+
+describe('App protected session restoration navigation', () => {
+  const authPort = {
+    loadSession: vi.fn(),
+    login: vi.fn(),
+    register: vi.fn(),
+    verifyEmail: vi.fn(),
+    logout: vi.fn(),
+  };
+
+  const director: DirectorSession = {
+    id: 42,
+    displayName: 'Directora de prueba',
+    email: 'directora@example.com',
+  };
+
+  let fixture: ComponentFixture<App>;
+  let router: Router;
+  let auth: AuthService;
+  let store: AuthSessionStore;
+
+  beforeEach(async () => {
+    authPort.loadSession.mockReset().mockReturnValue(of(null));
+    authPort.login.mockReset();
+    authPort.register.mockReset();
+    authPort.verifyEmail.mockReset();
+    authPort.logout.mockReset().mockReturnValue(of(undefined));
+
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        provideRouter([
+          { path: '', pathMatch: 'full', component: ProtectedRouteTestPage },
+          { path: 'ingresar', component: ProtectedRouteTestPage },
+          {
+            path: 'app',
+            canActivate: [directorGuard],
+            children: [{ path: 'formaciones', component: ProtectedRouteTestPage }],
+          },
+        ]),
+        AuthService,
+        AuthSessionStore,
+        { provide: AuthPort, useValue: authPort },
+        { provide: AuthSessionPort, useExisting: AuthSessionStore },
+      ],
+    }).compileComponents();
+
+    router = TestBed.inject(Router);
+    auth = TestBed.inject(AuthService);
+    store = TestBed.inject(AuthSessionStore);
+    fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await router.navigateByUrl('/');
+  });
+
+  async function failProtectedNavigationWithRestoreError(): Promise<void> {
+    authPort.loadSession.mockReturnValueOnce(
+      throwError(() => new AuthError('Service unavailable', 503)),
+    );
+
+    const navigationFailure = await router.navigateByUrl('/app/formaciones').then(
+      () => null,
+      (error) => error,
+    );
+
+    expect(navigationFailure).toBeInstanceOf(AuthError);
+    expect(router.url).toBe('/');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.session-message')?.textContent).toContain(
+      'No pudimos comprobar la sesión.',
+    );
+  }
+
+  function clickRetry(): void {
+    const retry = fixture.nativeElement.querySelector(
+      '.session-message button',
+    ) as HTMLButtonElement | null;
+    if (!retry) {
+      throw new Error('Expected the session restoration retry button.');
+    }
+
+    retry.click();
+  }
+
+  it('redirects to login when a retry confirms there is no valid session', async () => {
+    await failProtectedNavigationWithRestoreError();
+    authPort.loadSession.mockReturnValueOnce(of(null));
+
+    let protectedNavigationCount = 0;
+    const navigationSubscription = router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd && event.urlAfterRedirects === '/app/formaciones') {
+        protectedNavigationCount++;
+      }
+    });
+    const loginNavigation = firstValueFrom(
+      router.events.pipe(
+        filter(
+          (event): event is NavigationEnd =>
+            event instanceof NavigationEnd && event.urlAfterRedirects === '/ingresar',
+        ),
+        take(1),
+      ),
+    );
+
+    clickRetry();
+    await loginNavigation;
+    fixture.detectChanges();
+
+    expect(router.url).toBe('/ingresar');
+    expect(store.currentDirector()).toBeNull();
+    expect(store.isAuthenticated()).toBe(false);
+    expect(protectedNavigationCount).toBe(0);
+    expect(authPort.loadSession).toHaveBeenCalledTimes(3);
+    navigationSubscription.unsubscribe();
+  });
+
+  it('keeps the original destination through repeated failures and resumes it once', async () => {
+    await failProtectedNavigationWithRestoreError();
+
+    let protectedNavigationCount = 0;
+    const navigationSubscription = router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd && event.urlAfterRedirects === '/app/formaciones') {
+        protectedNavigationCount++;
+      }
+    });
+
+    authPort.loadSession.mockReturnValueOnce(
+      throwError(() => new AuthError('Temporary failure', 503)),
+    );
+    clickRetry();
+    fixture.detectChanges();
+    expect(router.url).toBe('/');
+    expect(auth.sessionError()).toBeTruthy();
+
+    authPort.loadSession.mockReturnValueOnce(
+      throwError(() => new AuthError('Network unavailable', 0)),
+    );
+    clickRetry();
+    fixture.detectChanges();
+    expect(router.url).toBe('/');
+    expect(auth.sessionError()).toBeTruthy();
+
+    authPort.loadSession.mockReturnValueOnce(of(director));
+    const protectedNavigation = firstValueFrom(
+      router.events.pipe(
+        filter(
+          (event): event is NavigationEnd =>
+            event instanceof NavigationEnd && event.urlAfterRedirects === '/app/formaciones',
+        ),
+        take(1),
+      ),
+    );
+    clickRetry();
+    await protectedNavigation;
+    fixture.detectChanges();
+
+    expect(router.url).toBe('/app/formaciones');
+    expect(store.currentDirector()).toEqual(director);
+    expect(protectedNavigationCount).toBe(1);
+    expect(authPort.loadSession).toHaveBeenCalledTimes(5);
+    navigationSubscription.unsubscribe();
+  });
+
+  it('does not resume a protected route when logout invalidates a pending retry', async () => {
+    await failProtectedNavigationWithRestoreError();
+
+    const staleResponse = new Subject<DirectorSession>();
+    authPort.loadSession.mockReturnValueOnce(staleResponse);
+
+    let protectedNavigationCount = 0;
+    const navigationSubscription = router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd && event.urlAfterRedirects === '/app/formaciones') {
+        protectedNavigationCount++;
+      }
+    });
+    const loginNavigation = firstValueFrom(
+      router.events.pipe(
+        filter(
+          (event): event is NavigationEnd =>
+            event instanceof NavigationEnd && event.urlAfterRedirects === '/ingresar',
+        ),
+        take(1),
+      ),
+    );
+
+    clickRetry();
+    expect(store.isLoading()).toBe(true);
+
+    await firstValueFrom(auth.logout());
+    staleResponse.next(director);
+    staleResponse.complete();
+
+    await loginNavigation;
+    fixture.detectChanges();
+
+    expect(router.url).toBe('/ingresar');
+    expect(store.currentDirector()).toBeNull();
+    expect(store.isAuthenticated()).toBe(false);
+    expect(protectedNavigationCount).toBe(0);
+    navigationSubscription.unsubscribe();
   });
 });

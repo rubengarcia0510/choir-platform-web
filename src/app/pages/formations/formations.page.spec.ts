@@ -6,6 +6,8 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 import { ChoirsApiService } from '../../choirs/choirs-api.service';
+import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../../optimization/optimization-preferences.model';
+import { OptimizationPreferencesApiService } from '../../optimization/optimization-preferences-api.service';
 import { FormationsPage } from './formations.page';
 import { Singer } from '../../singers/singer.model';
 import { SingersStore } from '../../singers/singers.store';
@@ -184,6 +186,13 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
             loadingByChoir,
             errorsByChoir,
             loadSingers
+          }
+        },
+        {
+          provide: OptimizationPreferencesApiService,
+          useValue: {
+            get: vi.fn().mockReturnValue(of(DEFAULT_OPTIMIZATION_PREFERENCES)),
+            update: vi.fn().mockReturnValue(of(DEFAULT_OPTIMIZATION_PREFERENCES))
           }
         }
       ]

@@ -2,7 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap } from 'rxjs';
 
-import { AuthService } from '../auth/auth.service';
+import { CsrfTokenPort } from '../core/security/csrf-token.port';
 import { Choir } from './choir.model';
 
 export interface ChoirRequest {
@@ -13,7 +13,7 @@ export interface ChoirRequest {
 @Injectable({ providedIn: 'root' })
 export class ChoirsApiService {
   private readonly http = inject(HttpClient);
-  private readonly auth = inject(AuthService);
+  private readonly csrf = inject(CsrfTokenPort);
   private readonly baseUrl = '/api/choirs';
 
   list(includeArchived = false): Observable<Choir[]> {
@@ -24,7 +24,7 @@ export class ChoirsApiService {
   }
 
   create(request: ChoirRequest): Observable<Choir> {
-    return this.auth.getCsrfToken().pipe(
+    return this.csrf.getCsrfToken().pipe(
       switchMap(token => this.http.post<Choir>(this.baseUrl, request, {
         headers: new HttpHeaders({ 'X-CSRF-TOKEN': token }),
         withCredentials: true
@@ -33,7 +33,7 @@ export class ChoirsApiService {
   }
 
   update(choirId: number, request: ChoirRequest): Observable<Choir> {
-    return this.auth.getCsrfToken().pipe(
+    return this.csrf.getCsrfToken().pipe(
       switchMap(token => this.http.put<Choir>(
         `${this.baseUrl}/${choirId}`,
         request,
@@ -46,7 +46,7 @@ export class ChoirsApiService {
   }
 
   archive(choirId: number): Observable<void> {
-    return this.auth.getCsrfToken().pipe(
+    return this.csrf.getCsrfToken().pipe(
       switchMap(token => this.http.delete<void>(
         `${this.baseUrl}/${choirId}`,
         {
