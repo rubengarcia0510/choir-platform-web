@@ -1,14 +1,18 @@
 import { TestBed } from '@angular/core/testing';
-import { signal, WritableSignal } from '@angular/core';
-import { provideRouter, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Component, signal, WritableSignal } from '@angular/core';
+import { NavigationEnd, provideRouter, Router } from '@angular/router';
+import { filter, firstValueFrom, of, take, throwError } from 'rxjs';
 
 import { App } from './app';
 import { routes } from './app.routes';
+import { directorGuard } from './auth/director.guard';
 import { AuthService } from './auth/auth.service';
 import { DirectorSession } from './auth/domain/auth.models';
 import { AuthHttpAdapter } from './auth/infrastructure/http/auth-http.adapter';
 import { CsrfTokenPort } from './core/security/csrf-token.port';
+
+@Component({ standalone: true, template: '' })
+class ProtectedRouteTestPage {}
 
 describe('App shell - CHOIR-11 / CHOIR-64', () => {
   let session: DirectorSession | null;
@@ -109,6 +113,72 @@ describe('App shell - CHOIR-11 / CHOIR-64', () => {
 
     expect(loadSessionCalls).toBe(2);
     expect(fixture.nativeElement.querySelector('.session-message')).toBeNull();
+  });
+
+  it('resumes the original protected route after session restoration succeeds on retry', async () => {
+    const router = TestBed.inject(Router);
+    router.resetConfig([
+      { path: '', component: ProtectedRouteTestPage },
+      { path: 'ingresar', component: ProtectedRouteTestPage },
+      {
+        path: 'app',
+        canActivate: [directorGuard],
+        children: [
+          { path: 'formaciones', component: ProtectedRouteTestPage }
+        ]
+      }
+    ]);
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await router.navigateByUrl('/');
+
+    restoreFailure = new Error('Temporary service failure');
+    let completedProtectedNavigations = 0;
+    const navigationSubscription = router.events.subscribe(event => {
+      if (event instanceof NavigationEnd
+        && event.urlAfterRedirects === '/app/formaciones') {
+        completedProtectedNavigations++;
+      }
+    });
+
+    const navigationFailure = await router.navigateByUrl('/app/formaciones').then(
+      () => null,
+      error => error
+    );
+    expect(navigationFailure).toBeTruthy();
+    expect(router.url).toBe('/');
+
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.session-message')?.textContent)
+      .toContain('No pudimos comprobar la sesión.');
+
+    restoreFailure = null;
+    sessionToRestore = testDirector;
+    const completedRetryNavigation = firstValueFrom(
+      router.events.pipe(
+        filter(
+          (event): event is NavigationEnd =>
+            event instanceof NavigationEnd
+            && event.urlAfterRedirects === '/app/formaciones'
+        ),
+        take(1)
+      )
+    );
+    const retry = fixture.nativeElement.querySelector(
+      '.session-message button'
+    ) as HTMLButtonElement;
+    retry.click();
+    const callsAfterRetry = loadSessionCalls;
+
+    await completedRetryNavigation;
+    fixture.detectChanges();
+
+    expect(router.url).toBe('/app/formaciones');
+    expect(session).toEqual(testDirector);
+    expect(completedProtectedNavigations).toBe(1);
+    expect(loadSessionCalls).toBe(callsAfterRetry);
+    navigationSubscription.unsubscribe();
   });
 
   it('shows public navigation outside the workspace', async () => {
