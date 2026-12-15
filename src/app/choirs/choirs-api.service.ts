@@ -3,15 +3,13 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap } from 'rxjs';
 
 import { CsrfTokenPort } from '../core/security/csrf-token.port';
-import { Choir } from './choir.model';
+import { Choir } from './domain/choir.model';
+import { ChoirsPort, CreateChoirCommand } from './application/ports/choirs.port';
 
-export interface ChoirRequest {
-  name: string;
-  description: string | null;
-}
+export type ChoirRequest = CreateChoirCommand;
 
 @Injectable({ providedIn: 'root' })
-export class ChoirsApiService {
+export class ChoirsApiService implements ChoirsPort {
   private readonly http = inject(HttpClient);
   private readonly csrf = inject(CsrfTokenPort);
   private readonly baseUrl = '/api/choirs';

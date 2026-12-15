@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   computed,
@@ -7,9 +6,8 @@ import {
 } from '@angular/core';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
-import { Choir } from '../../choirs/choir.model';
-import { ChoirsApiService } from '../../choirs/choirs-api.service';
-import { SingersStore } from '../../singers/singers.store';
+import { Choir, ChoirsPort } from '../../choirs/public';
+import { SingersRosterPort } from '../../singers/public';
 import { FormationDraftsApiService } from '../../formations/formation-drafts-api.service';
 import { FormationStageComponent } from '../../formations/formation-stage/formation-stage.component';
 import { TransitionRankingComponent } from '../../transitions/transition-ranking/transition-ranking.component';
@@ -25,6 +23,15 @@ import {
 import { TransitionsApiService } from '../../transitions/transitions-api.service';
 import { TransitionSummary, TransitionVersion, TransitionAlternativeRankingResult } from '../../transitions/transition.model';
 
+function httpStatus(error: unknown): number | null {
+  return typeof error === 'object'
+    && error !== null
+    && 'status' in error
+    && typeof (error as { status?: unknown }).status === 'number'
+    ? (error as { status: number }).status
+    : null;
+}
+
 @Component({
   standalone: true,
   imports: [FormationStageComponent, OptimizationPreferencesComponent, TransitionRankingComponent],
@@ -33,10 +40,10 @@ import { TransitionSummary, TransitionVersion, TransitionAlternativeRankingResul
 })
 export class FormationsPage {
   readonly auth = inject(AuthService);
-  private readonly choirsApi = inject(ChoirsApiService);
+  private readonly choirsApi = inject(ChoirsPort);
   private readonly formationDraftsApi = inject(FormationDraftsApiService);
   private readonly transitionsApi = inject(TransitionsApiService);
-  readonly singersStore = inject(SingersStore);
+  readonly singersRoster = inject(SingersRosterPort);
 
   readonly concerts = signal<Concert[]>([]);
   readonly repertoire = signal<ConcertRepertoireEntry[]>([]);
@@ -98,7 +105,7 @@ export class FormationsPage {
     () => this.choirs().find(choir => choir.id === this.selectedChoirId())?.name ?? ''
   );
   readonly selectedSingers = computed(
-    () => this.singersStore.singersByChoir()[this.choirKey()] ?? []
+    () => this.singersRoster.singersByChoir()[this.choirKey()] ?? []
   );
 
   readonly singerPositions = signal<Record<number, { x: number; y: number }>>({});
@@ -229,10 +236,10 @@ export class FormationsPage {
   }
 
   private positionLockErrorMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse && error.status === 403) {
+    if (httpStatus(error) === 403) {
       return 'No estás autorizado para cambiar el bloqueo de esta posición.';
     }
-    if (error instanceof HttpErrorResponse && error.status === 409) {
+    if (httpStatus(error) === 409) {
       return 'La versión ya no permite cambiar el bloqueo. Recargá el borrador e intentá nuevamente.';
     }
     return 'No se pudo cambiar el bloqueo de la posición. El estado no fue modificado; podés reintentar.';
@@ -537,7 +544,7 @@ export class FormationsPage {
         }
 
         this.creatingFormation.set(false);
-        const message = error instanceof HttpErrorResponse && error.status === 400
+        const message = httpStatus(error) === 400
           ? 'No se pudo crear la formación. Revisá el nombre y el contenido del borrador.'
           : 'No se pudo crear la formación. Intentá nuevamente.';
         this.createFormationError.set(message);
@@ -648,14 +655,14 @@ export class FormationsPage {
   retrySingers(): void {
     const choirId = this.selectedChoirId();
     if (choirId !== null) {
-      this.singersStore.loadSingers(choirId, true);
+      this.singersRoster.refreshSingers(choirId);
     }
   }
 
   private chooseChoir(choirId: number): void {
     this.selectedChoirId.set(choirId);
     this.resetWorkflow();
-    this.singersStore.loadSingers(choirId);
+    this.singersRoster.loadSingers(choirId);
     this.loadTransitions(choirId);
     this.loadConcerts(choirId);
   }

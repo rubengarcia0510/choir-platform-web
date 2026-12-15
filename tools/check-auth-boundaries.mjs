@@ -86,7 +86,7 @@ requireCondition(
 for (const path of [
   'choirs/choirs-api.service.ts',
   'singers/singers-api.service.ts',
-  'singers/vocal-sections-api.service.ts',
+  'choirs/infrastructure/http/vocal-sections-api.service.ts',
   'optimization/optimization-preferences-api.service.ts'
 ]) {
   const content = source(path);
@@ -110,5 +110,59 @@ for (const token of ['AuthPort', 'CsrfTokenPort', 'AuthSessionPort']) {
     `Missing provider binding for ${token}.`
   );
 }
+
+for (const path of [
+  'choirs/choirs-api.service.ts',
+  'choirs/infrastructure/http/vocal-sections-api.service.ts',
+  'singers/singers-api.service.ts'
+]) {
+  const content = source(path);
+  requireCondition(
+    /from\s+['"][^'"]*core\/security\/csrf-token\.port['"]/.test(content),
+    `${path} must depend on CsrfTokenPort`
+  );
+}
+
+const forbiddenPresentationImports = [
+  /ChoirsApiService/,
+  /SingersApiService/,
+  /VocalSectionsApiService/,
+  /ChoirVocalSectionsApiService/,
+  /SingersStore/,
+  /@angular\/common\/http/,
+  /\bHttpClient\b/
+];
+
+for (const path of sourceFiles(join(appRoot, 'pages'))) {
+  const content = readFileSync(path, 'utf8');
+  if (!path.endsWith('.html') && !path.endsWith('.spec.ts')) {
+    for (const pattern of forbiddenPresentationImports) {
+      requireCondition(
+        !pattern.test(content),
+        `Presentation page must not depend on infrastructure/state: ${path}`
+      );
+    }
+  }
+}
+
+for (const path of [
+  'singers/choir-singers/choir-singers.component.ts',
+  'pages/choir/choir.page.ts',
+  'pages/formations/formations.page.ts',
+  'formations/formation-stage.mapper.ts'
+]) {
+  const content = source(path);
+  requireCondition(
+    !/(?:choirs-api\.service|singers-api\.service|vocal-sections-api\.service|singers\.store|\/singers\/singer\.model|\/choirs\/choir\.model|\/singers\/vocal-section\.model)/.test(content),
+    `Forbidden direct cross-feature or infrastructure dependency: ${path}`
+  );
+}
+
+requireCondition(
+  /export \{ ChoirSingersComponent \} from '..\/choir-singers\/choir-singers\.component'/.test(
+    source('singers/public/index.ts')
+  ),
+  'ChoirSingersComponent must be exposed through the Singers public entry point.'
+);
 
 console.log('Authentication dependency boundaries are valid.');

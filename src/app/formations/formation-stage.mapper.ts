@@ -1,6 +1,6 @@
 import { FormationDraftPosition } from './formation-draft.model';
 import { FormationStageSinger } from './formation-stage.model';
-import { Singer } from '../singers/singer.model';
+import { Singer } from '../singers/public';
 
 export type FormationStagePositionOverrides = Record<
   number,

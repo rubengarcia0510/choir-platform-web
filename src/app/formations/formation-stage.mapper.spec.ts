@@ -1,6 +1,6 @@
 import { FormationDraftPosition } from './formation-draft.model';
 import { mapFormationStageSingers } from './formation-stage.mapper';
-import { Singer } from '../singers/singer.model';
+import { Singer } from '../singers/public';
 
 describe('mapFormationStageSingers', () => {
   const singers: Singer[] = [

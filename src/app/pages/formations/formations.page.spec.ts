@@ -5,12 +5,12 @@ import { TestBed } from '@angular/core/testing';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
-import { ChoirsApiService } from '../../choirs/choirs-api.service';
+import { ChoirsPort } from '../../choirs/application/ports/choirs.port';
 import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../../optimization/optimization-preferences.model';
 import { OptimizationPreferencesApiService } from '../../optimization/optimization-preferences-api.service';
 import { FormationsPage } from './formations.page';
 import { Singer } from '../../singers/singer.model';
-import { SingersStore } from '../../singers/singers.store';
+import { SingersRosterPort } from '../../singers/application/ports/singers-roster.port';
 import { FormationDraftsApiService } from '../../formations/formation-drafts-api.service';
 import { TransitionsApiService } from '../../transitions/transitions-api.service';
 
@@ -62,6 +62,7 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
   });
 
   const loadSingers = vi.fn();
+  const refreshSingers = vi.fn();
   const lockPosition = vi.fn((): Observable<void> => of(undefined));
   const unlockPosition = vi.fn((): Observable<void> => of(undefined));
   const createFormation = vi.fn();
@@ -126,7 +127,7 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
       displayName: 'Rosa Directora',
       email: 'rosa@example.test'
     });
-    loadSingers.mockClear();
+    refreshSingers.mockClear();
     lockPosition.mockReset();
     lockPosition.mockReturnValue(of(undefined));
     unlockPosition.mockReset();
@@ -167,7 +168,7 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
           }
         },
         {
-          provide: ChoirsApiService,
+          provide: ChoirsPort,
           useValue: {
             list: () => of([
               {
@@ -180,12 +181,13 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
           }
         },
         {
-          provide: SingersStore,
+          provide: SingersRosterPort,
           useValue: {
             singersByChoir,
             loadingByChoir,
             errorsByChoir,
-            loadSingers
+            loadSingers,
+            refreshSingers
           }
         },
         {
@@ -429,7 +431,7 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
     expect(retry).toBeTruthy();
     retry!.click();
 
-    expect(loadSingers).toHaveBeenCalledWith(10, true);
+    expect(refreshSingers).toHaveBeenCalledWith(10);
   });
 
   it('muestra el estado vacío cuando la carga termina sin integrantes', () => {

@@ -3,10 +3,10 @@ import { of, throwError } from 'rxjs';
 
 import { ChoirSingersComponent } from './choir-singers.component';
 import { Singer } from '../singer.model';
-import { SingersApiService } from '../singers-api.service';
-import { SingersStore } from '../singers.store';
-import { VocalSection } from '../vocal-section.model';
-import { VocalSectionsApiService } from '../vocal-sections-api.service';
+import { SingersPort } from '../application/ports/singers.port';
+import { SingersRosterPort } from '../application/ports/singers-roster.port';
+import { VocalSection } from '../../choirs/domain/vocal-section.model';
+import { VocalSectionsPort } from '../../choirs/application/ports/vocal-sections.port';
 
 describe('ChoirSingersComponent', () => {
   let fixture: ComponentFixture<ChoirSingersComponent>;
@@ -19,7 +19,7 @@ describe('ChoirSingersComponent', () => {
     reactivate: ReturnType<typeof vi.fn>;
   };
   let sectionsApi: { list: ReturnType<typeof vi.fn> };
-  let singersStore: { loadSingers: ReturnType<typeof vi.fn> };
+  let singersRoster: { refreshSingers: ReturnType<typeof vi.fn> };
 
   const singer: Singer = {
     id: 12,
@@ -55,16 +55,16 @@ describe('ChoirSingersComponent', () => {
       list: vi.fn().mockReturnValue(of([section]))
     };
 
-    singersStore = {
-      loadSingers: vi.fn()
+    singersRoster = {
+      refreshSingers: vi.fn()
     };
 
     await TestBed.configureTestingModule({
       imports: [ChoirSingersComponent],
       providers: [
-        { provide: SingersApiService, useValue: singersApi },
-        { provide: VocalSectionsApiService, useValue: sectionsApi },
-        { provide: SingersStore, useValue: singersStore }
+        { provide: SingersPort, useValue: singersApi },
+        { provide: VocalSectionsPort, useValue: sectionsApi },
+        { provide: SingersRosterPort, useValue: singersRoster }
       ]
     }).compileComponents();
 
@@ -121,7 +121,7 @@ describe('ChoirSingersComponent', () => {
       mobility: null,
       restrictions: null
     });
-    expect(singersStore.loadSingers).toHaveBeenCalledWith(7, true);
+    expect(singersRoster.refreshSingers).toHaveBeenCalledWith(7);
     expect(component.formOpen()).toBe(false);
     expect(component.success()).toContain('agregado');
   });
@@ -140,7 +140,7 @@ describe('ChoirSingersComponent', () => {
       12,
       expect.objectContaining({ displayName: 'Ana Editada' })
     );
-    expect(singersStore.loadSingers).toHaveBeenCalledWith(7, true);
+    expect(singersRoster.refreshSingers).toHaveBeenCalledWith(7);
     expect(component.success()).toContain('actualizado');
   });
 
@@ -167,7 +167,7 @@ describe('ChoirSingersComponent', () => {
     component.deactivate(singer);
 
     expect(singersApi.deactivate).toHaveBeenCalledWith(7, 12);
-    expect(singersStore.loadSingers).toHaveBeenCalledWith(7, true);
+    expect(singersRoster.refreshSingers).toHaveBeenCalledWith(7);
     expect(component.success()).toContain('baja');
   });
 
@@ -175,7 +175,7 @@ describe('ChoirSingersComponent', () => {
     component.reactivate({ ...singer, active: false });
 
     expect(singersApi.reactivate).toHaveBeenCalledWith(7, 12);
-    expect(singersStore.loadSingers).toHaveBeenCalledWith(7, true);
+    expect(singersRoster.refreshSingers).toHaveBeenCalledWith(7);
     expect(component.success()).toContain('reactivado');
   });
 
@@ -205,6 +205,6 @@ describe('ChoirSingersComponent', () => {
     component.save(new Event('submit'));
 
     expect(component.formError()).toContain('No pudimos guardar');
-    expect(singersStore.loadSingers).not.toHaveBeenCalled();
+    expect(singersRoster.refreshSingers).not.toHaveBeenCalled();
   });
 });

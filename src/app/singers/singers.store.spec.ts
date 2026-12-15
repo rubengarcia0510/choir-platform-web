@@ -6,6 +6,8 @@ import {
 } from '@angular/common/http/testing';
 import { AuthHttpAdapter } from '../auth/infrastructure/http/auth-http.adapter';
 import { CsrfTokenPort } from '../core/security/csrf-token.port';
+import { SingersPort } from './application/ports/singers.port';
+import { SingersApiService } from './singers-api.service';
 
 import { Singer } from './singer.model';
 import { SingersStore } from './singers.store';
@@ -32,7 +34,9 @@ describe('SingersStore', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         AuthHttpAdapter,
-        { provide: CsrfTokenPort, useExisting: AuthHttpAdapter }
+        { provide: CsrfTokenPort, useExisting: AuthHttpAdapter },
+        SingersApiService,
+        { provide: SingersPort, useExisting: SingersApiService }
       ]
     });
 
@@ -91,6 +95,20 @@ describe('SingersStore', () => {
     expect(requests.length).toBe(1);
 
     requests[0].flush([singer]);
+  });
+
+  it('does not lose a forced refresh requested during a load', () => {
+    store.loadSingers(10);
+    const initial = http.expectOne('/api/choirs/10/singers');
+
+    store.loadSingers(10, true);
+    const refresh = http.expectOne('/api/choirs/10/singers');
+
+    expect(initial.cancelled).toBe(true);
+    refresh.flush([{ ...singer, displayName: 'Actualizado' }]);
+
+    expect(store.singersByChoir()['10'][0].displayName).toBe('Actualizado');
+    expect(store.loadingByChoir()['10']).toBe(false);
   });
 
   it('updates normalized entities when a choir is reloaded', () => {

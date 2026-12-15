@@ -2,41 +2,37 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap } from 'rxjs';
 
-import { CsrfTokenPort } from '../core/security/csrf-token.port';
-import { VocalSection } from './vocal-section.model';
+import { CsrfTokenPort } from '../../../core/security/csrf-token.port';
+import { VocalSection } from '../../domain/vocal-section.model';
+import {
+  UpdateVocalSectionCommand,
+  VocalSectionCommand,
+  VocalSectionsPort
+} from '../../application/ports/vocal-sections.port';
 
-export interface VocalSectionRequest {
-  name: string;
-  sortOrder: number;
-}
-
-export interface UpdateVocalSectionRequest extends VocalSectionRequest {
-  active: boolean;
-}
+export type VocalSectionRequest = VocalSectionCommand;
+export type UpdateVocalSectionRequest = UpdateVocalSectionCommand;
 
 @Injectable({ providedIn: 'root' })
-export class VocalSectionsApiService {
+export class ChoirVocalSectionsApiService implements VocalSectionsPort {
   private readonly http = inject(HttpClient);
   private readonly csrf = inject(CsrfTokenPort);
 
   list(choirId: number, activeOnly = true): Observable<VocalSection[]> {
     return this.http.get<VocalSection[]>(
       `/api/choirs/${choirId}/vocal-sections`,
-      {
-        params: { activeOnly },
-        withCredentials: true
-      }
+      { params: { activeOnly }, withCredentials: true }
     );
   }
 
   create(
     choirId: number,
-    request: VocalSectionRequest
+    command: VocalSectionCommand
   ): Observable<VocalSection> {
     return this.csrf.getCsrfToken().pipe(
       switchMap(token => this.http.post<VocalSection>(
         `/api/choirs/${choirId}/vocal-sections`,
-        request,
+        command,
         {
           headers: new HttpHeaders({ 'X-CSRF-TOKEN': token }),
           withCredentials: true
@@ -48,12 +44,12 @@ export class VocalSectionsApiService {
   update(
     choirId: number,
     sectionId: number,
-    request: UpdateVocalSectionRequest
+    command: UpdateVocalSectionCommand
   ): Observable<VocalSection> {
     return this.csrf.getCsrfToken().pipe(
       switchMap(token => this.http.put<VocalSection>(
         `/api/choirs/${choirId}/vocal-sections/${sectionId}`,
-        request,
+        command,
         {
           headers: new HttpHeaders({ 'X-CSRF-TOKEN': token }),
           withCredentials: true

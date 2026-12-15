@@ -4,10 +4,10 @@ import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 import { AuthService } from '../auth/auth.service';
-import { ChoirsApiService } from '../choirs/choirs-api.service';
+import { ChoirsPort } from '../choirs/application/ports/choirs.port';
 import { FormationsPage } from '../pages/formations/formations.page';
 import { Singer } from '../singers/singer.model';
-import { SingersStore } from '../singers/singers.store';
+import { SingersRosterPort } from '../singers/application/ports/singers-roster.port';
 import { FormationDraftsApiService } from './formation-drafts-api.service';
 import { FormationDraft } from './formation-draft.model';
 import { OptimizationPreferencesApiService } from '../optimization/optimization-preferences-api.service';
@@ -117,7 +117,7 @@ describe('FormationsPage - integración de borradores CHOIR-21', () => {
           useValue: { currentDirector: signal(null) }
         },
         {
-          provide: ChoirsApiService,
+          provide: ChoirsPort,
           useValue: {
             list: () => of([{
               id: 10,
@@ -148,12 +148,13 @@ describe('FormationsPage - integración de borradores CHOIR-21', () => {
             }
           },
         {
-          provide: SingersStore,
+          provide: SingersRosterPort,
           useValue: {
             singersByChoir,
             loadingByChoir,
             errorsByChoir,
-            loadSingers
+            loadSingers,
+            refreshSingers: loadSingers
           }
         }
       ]

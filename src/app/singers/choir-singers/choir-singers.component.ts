@@ -1,10 +1,10 @@
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
 
-import { SingersStore } from '../singers.store';
-import { Singer } from '../singer.model';
-import { SingersApiService, SingerRequest } from '../singers-api.service';
-import { VocalSection } from '../vocal-section.model';
-import { VocalSectionsApiService } from '../vocal-sections-api.service';
+import { SingersPort, SingerCommand } from '../application/ports/singers.port';
+import { SingersRosterPort } from '../application/ports/singers-roster.port';
+import { Singer } from '../domain/singer.model';
+import { VocalSectionsPort } from '../../choirs/application/ports/vocal-sections.port';
+import { VocalSection } from '../../choirs/domain/vocal-section.model';
 
 interface SingerForm {
   displayName: string;
@@ -34,9 +34,9 @@ export class ChoirSingersComponent implements OnInit {
   @Input({ required: true }) choirId!: number;
   @Input() choirName = '';
 
-  private readonly singersApi = inject(SingersApiService);
-  private readonly singersStore = inject(SingersStore);
-  private readonly sectionsApi = inject(VocalSectionsApiService);
+  private readonly singersPort = inject(SingersPort);
+  private readonly roster = inject(SingersRosterPort);
+  private readonly sectionsPort = inject(VocalSectionsPort);
 
   readonly singers = signal<Singer[]>([]);
   readonly sections = signal<VocalSection[]>([]);
@@ -59,7 +59,7 @@ export class ChoirSingersComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
 
-    this.singersApi.list(this.choirId, true).subscribe({
+    this.singersPort.list(this.choirId, true).subscribe({
       next: singers => {
         this.singers.set([...singers].sort((a, b) =>
           Number(b.active) - Number(a.active)
@@ -75,14 +75,14 @@ export class ChoirSingersComponent implements OnInit {
   }
 
   private loadSections(): void {
-    this.sectionsApi.list(this.choirId).subscribe({
+    this.sectionsPort.list(this.choirId).subscribe({
       next: sections => this.sections.set(sections),
       error: () => this.error.set('No pudimos cargar las secciones vocales del coro.')
     });
   }
 
   private refreshFormationRoster(): void {
-    this.singersStore.loadSingers(this.choirId, true);
+    this.roster.refreshSingers(this.choirId);
   }
 
   sectionName(sectionId: number | null): string {
@@ -150,7 +150,7 @@ export class ChoirSingersComponent implements OnInit {
       return;
     }
 
-    const request: SingerRequest = {
+    const request: SingerCommand = {
       displayName,
       email: email || null,
       voicePart: voicePart || null,
@@ -166,8 +166,8 @@ export class ChoirSingersComponent implements OnInit {
     this.success.set(null);
 
     const operation = id === null
-      ? this.singersApi.create(this.choirId, request)
-      : this.singersApi.update(this.choirId, id, request);
+      ? this.singersPort.create(this.choirId, request)
+      : this.singersPort.update(this.choirId, id, request);
 
     operation.subscribe({
       next: () => {
@@ -192,7 +192,7 @@ export class ChoirSingersComponent implements OnInit {
     this.saving.set(true);
     this.error.set(null);
 
-    this.singersApi.deactivate(this.choirId, singer.id).subscribe({
+    this.singersPort.deactivate(this.choirId, singer.id).subscribe({
       next: () => {
         this.saving.set(false);
         this.deactivationId.set(null);
@@ -213,7 +213,7 @@ export class ChoirSingersComponent implements OnInit {
     this.saving.set(true);
     this.error.set(null);
 
-    this.singersApi.reactivate(this.choirId, singer.id).subscribe({
+    this.singersPort.reactivate(this.choirId, singer.id).subscribe({
       next: () => {
         this.saving.set(false);
         this.success.set('Integrante reactivado correctamente.');
