@@ -28,10 +28,6 @@ describe('CHOIR-116 - ranking y explicación de alternativas', () => {
     email: 'directora@example.test'
   });
 
-  const singersByChoir = signal<Record<string, never[]>>({});
-  const loadingByChoir = signal<Record<string, boolean>>({});
-  const errorsByChoir = signal<Record<string, string | null>>({});
-
   const listChoirs = vi.fn();
   const listConcerts = vi.fn();
   const listConcertRepertoire = vi.fn();
@@ -204,10 +200,6 @@ describe('CHOIR-116 - ranking y explicación de alternativas', () => {
       email: 'directora@example.test'
     });
 
-    singersByChoir.set({});
-    loadingByChoir.set({});
-    errorsByChoir.set({});
-
     listChoirs.mockReset().mockReturnValue(of([
       {
         id: 10,
@@ -275,11 +267,9 @@ describe('CHOIR-116 - ranking y explicación de alternativas', () => {
         {
           provide: SingersRosterPort,
           useValue: {
-            singersByChoir,
-            loadingByChoir,
-            errorsByChoir,
-            loadSingers: vi.fn(),
-            refreshSingers: vi.fn()
+            watchRoster: () => of({ singers: [], loading: false, error: null }),
+            loadRoster: vi.fn(),
+            refreshRoster: vi.fn()
           }
         },
         {

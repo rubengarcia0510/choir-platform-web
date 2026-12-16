@@ -1,6 +1,6 @@
 import { FormationDraftPosition } from './formation-draft.model';
 import { FormationStageSinger } from './formation-stage.model';
-import { Singer } from '../singers/public';
+import { FormationRosterSinger } from '../singers/public';
 
 export type FormationStagePositionOverrides = Record<
   number,
@@ -8,7 +8,7 @@ export type FormationStagePositionOverrides = Record<
 >;
 
 export function mapFormationStageSingers(
-  singers: Singer[],
+  singers: FormationRosterSinger[],
   draftPositions: FormationDraftPosition[],
   positionOverrides: FormationStagePositionOverrides
 ): FormationStageSinger[] {
@@ -16,7 +16,7 @@ export function mapFormationStageSingers(
     draftPositions.map(position => [position.singerId, position] as const)
   );
 
-  const groups = new Map<string, Singer[]>();
+  const groups = new Map<string, FormationRosterSinger[]>();
 
   for (const singer of singers) {
     const key = getSectionKey(singer);
@@ -79,7 +79,7 @@ export function mapFormationStageSingers(
   });
 }
 
-function getSectionKey(singer: Singer): string {
+function getSectionKey(singer: FormationRosterSinger): string {
   const voicePart = singer.voicePart?.trim().toLocaleLowerCase() || '';
 
   return singer.voiceSectionId !== null

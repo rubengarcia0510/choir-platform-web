@@ -24,10 +24,6 @@ describe('CHOIR-116 - flujo de selección de transiciones', () => {
     displayName: 'Directora de prueba',
     email: 'directora@example.test'
   });
-  const singersByChoir = signal<Record<string, never[]>>({});
-  const loadingByChoir = signal<Record<string, boolean>>({});
-  const errorsByChoir = signal<Record<string, string | null>>({});
-
   const listChoirs = vi.fn();
   const listConcerts = vi.fn();
   const listConcertRepertoire = vi.fn();
@@ -160,10 +156,6 @@ describe('CHOIR-116 - flujo de selección de transiciones', () => {
       displayName: 'Directora de prueba',
       email: 'directora@example.test'
     });
-    singersByChoir.set({});
-    loadingByChoir.set({});
-    errorsByChoir.set({});
-
     listChoirs.mockReset().mockReturnValue(of([
       { id: 10, name: 'Coro de prueba', description: null, archived: false },
       { id: 11, name: 'Segundo coro', description: null, archived: false }
@@ -213,11 +205,9 @@ describe('CHOIR-116 - flujo de selección de transiciones', () => {
         {
           provide: SingersRosterPort,
           useValue: {
-            singersByChoir,
-            loadingByChoir,
-            errorsByChoir,
-            loadSingers: vi.fn(),
-            refreshSingers: vi.fn()
+            watchRoster: () => of({ singers: [], loading: false, error: null }),
+            loadRoster: vi.fn(),
+            refreshRoster: vi.fn()
           }
         }
       ]

@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../auth/auth.service';
 import { TestBed } from '@angular/core/testing';
-import { Observable, of, Subject, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 import { ChoirsPort } from '../../choirs/application/ports/choirs.port';
@@ -10,7 +10,10 @@ import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../../optimization/optimizatio
 import { OptimizationPreferencesApiService } from '../../optimization/optimization-preferences-api.service';
 import { FormationsPage } from './formations.page';
 import { Singer } from '../../singers/singer.model';
-import { SingersRosterPort } from '../../singers/application/ports/singers-roster.port';
+import {
+  SingersRosterPort,
+  SingersRosterState
+} from '../../singers/application/ports/singers-roster.port';
 import { FormationDraftsApiService } from '../../formations/formation-drafts-api.service';
 import { TransitionsApiService } from '../../transitions/transitions-api.service';
 
@@ -43,16 +46,10 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
     }
   ];
 
-  const singersByChoir = signal<Record<string, Singer[]>>({
-    '10': singers
-  });
-
-  const loadingByChoir = signal<Record<string, boolean>>({
-    '10': false
-  });
-
-  const errorsByChoir = signal<Record<string, string | null>>({
-    '10': null
+  const rosterState = new BehaviorSubject<SingersRosterState>({
+    singers,
+    loading: false,
+    error: null
   });
 
   const currentDirector = signal({
@@ -119,9 +116,7 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
   }
 
   beforeEach(async () => {
-    singersByChoir.set({ '10': singers });
-    loadingByChoir.set({ '10': false });
-    errorsByChoir.set({ '10': null });
+    rosterState.next({ singers, loading: false, error: null });
     currentDirector.set({
       id: 25,
       displayName: 'Rosa Directora',
@@ -183,11 +178,9 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
         {
           provide: SingersRosterPort,
           useValue: {
-            singersByChoir,
-            loadingByChoir,
-            errorsByChoir,
-            loadSingers,
-            refreshSingers
+            watchRoster: () => rosterState.asObservable(),
+            loadRoster: loadSingers,
+            refreshRoster: refreshSingers
           }
         },
         {
@@ -398,7 +391,7 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
   });
 
   it('muestra skeletons mientras carga el elenco, sin simular integrantes', () => {
-    loadingByChoir.set({ '10': true });
+    rosterState.next({ singers, loading: true, error: null });
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
@@ -412,8 +405,11 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
   });
 
   it('muestra el error en el escenario y permite reintentar', () => {
-    loadingByChoir.set({ '10': false });
-    errorsByChoir.set({ '10': 'No se pudo cargar el elenco.' });
+    rosterState.next({
+      singers: [],
+      loading: false,
+      error: 'No se pudo cargar el elenco.'
+    });
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
@@ -435,9 +431,7 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
   });
 
   it('muestra el estado vacío cuando la carga termina sin integrantes', () => {
-    singersByChoir.set({ '10': [] });
-    loadingByChoir.set({ '10': false });
-    errorsByChoir.set({ '10': null });
+    rosterState.next({ singers: [], loading: false, error: null });
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
@@ -448,8 +442,8 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
   });
 
   it('agrupa la distribución inicial por sección y distingue sus colores', () => {
-    singersByChoir.set({
-      '10': [
+    rosterState.next({
+      singers: [
         singers[0],
         {
           ...singers[0],
@@ -457,7 +451,9 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
           displayName: 'Carla Prueba'
         },
         singers[1]
-      ]
+      ],
+      loading: false,
+      error: null
     });
     fixture.detectChanges();
 

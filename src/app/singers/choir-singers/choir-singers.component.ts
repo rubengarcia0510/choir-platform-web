@@ -3,8 +3,7 @@ import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { SingersPort, SingerCommand } from '../application/ports/singers.port';
 import { SingersRosterPort } from '../application/ports/singers-roster.port';
 import { Singer } from '../domain/singer.model';
-import { VocalSectionsPort } from '../../choirs/application/ports/vocal-sections.port';
-import { VocalSection } from '../../choirs/domain/vocal-section.model';
+import { VocalSection, VocalSectionsPort } from '../../choirs/public';
 
 interface SingerForm {
   displayName: string;
@@ -82,7 +81,7 @@ export class ChoirSingersComponent implements OnInit {
   }
 
   private refreshFormationRoster(): void {
-    this.roster.refreshSingers(this.choirId);
+    this.roster.refreshRoster(this.choirId);
   }
 
   sectionName(sectionId: number | null): string {

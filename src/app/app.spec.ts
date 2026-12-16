@@ -50,11 +50,9 @@ describe('App shell - CHOIR-11 / CHOIR-64', () => {
         {
           provide: SingersRosterPort,
           useValue: {
-            singersByChoir: signal<Record<string, never[]>>({}),
-            loadingByChoir: signal<Record<string, boolean>>({}),
-            errorsByChoir: signal<Record<string, string | null>>({}),
-            loadSingers: vi.fn(),
-            refreshSingers: vi.fn()
+            watchRoster: () => of({ singers: [], loading: false, error: null }),
+            loadRoster: vi.fn(),
+            refreshRoster: vi.fn()
           }
         },
         {
@@ -396,11 +394,9 @@ describe('App protected session restoration navigation', () => {
         {
           provide: SingersRosterPort,
           useValue: {
-            singersByChoir: signal<Record<string, never[]>>({}),
-            loadingByChoir: signal<Record<string, boolean>>({}),
-            errorsByChoir: signal<Record<string, string | null>>({}),
-            loadSingers: vi.fn(),
-            refreshSingers: vi.fn()
+            watchRoster: () => of({ singers: [], loading: false, error: null }),
+            loadRoster: vi.fn(),
+            refreshRoster: vi.fn()
           }
         },
       ],

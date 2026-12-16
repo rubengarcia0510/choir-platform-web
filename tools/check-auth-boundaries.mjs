@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const appRoot = fileURLToPath(new URL('../src/app/', import.meta.url));
@@ -155,6 +155,72 @@ for (const path of [
   requireCondition(
     !/(?:choirs-api\.service|singers-api\.service|vocal-sections-api\.service|singers\.store|\/singers\/singer\.model|\/choirs\/choir\.model|\/singers\/vocal-section\.model)/.test(content),
     `Forbidden direct cross-feature or infrastructure dependency: ${path}`
+  );
+}
+
+const boundedFeatures = new Set(['choirs', 'singers']);
+const sourceRoots = new Set(['choirs', 'singers', 'formations', 'pages']);
+for (const path of sourceFiles(appRoot)) {
+  if (path.endsWith('.spec.ts')) continue;
+  const sourceRelative = relative(appRoot, path);
+  const sourceFeature = sourceRelative.split(sep)[0];
+  if (!sourceRoots.has(sourceFeature)) continue;
+
+  for (const specifier of imports(readFileSync(path, 'utf8'))) {
+    if (!specifier.startsWith('.')) continue;
+    const targetRelative = relative(
+      appRoot,
+      resolve(dirname(path), specifier)
+    );
+    const targetFeature = targetRelative.split(sep)[0];
+    if (!boundedFeatures.has(targetFeature) || targetFeature === sourceFeature) {
+      continue;
+    }
+
+    requireCondition(
+      targetRelative.split(sep)[1] === 'public',
+      `${sourceRelative} must use ${targetFeature}'s public entry point, not ${specifier}.`
+    );
+  }
+}
+
+const rosterPort = source('singers/application/ports/singers-roster.port.ts');
+requireCondition(
+  /Observable<SingersRosterState>/.test(rosterPort)
+    && !/\bSignal\b|singersByChoir|loadingByChoir|errorsByChoir|SingersStore/.test(rosterPort),
+  'The public roster contract must expose an observable projection, not store state.'
+);
+
+const rosterService = source('singers/application/singers-roster.service.ts');
+requireCondition(
+  /extends SingersRosterPort/.test(rosterService)
+    && /this\.store\.loadSingers\(choirId\)/.test(rosterService)
+    && /this\.store\.refreshSingers\(choirId\)/.test(rosterService)
+    && /map\(\(\{ id, displayName, voicePart, voiceSectionId \}\)/.test(rosterService),
+  'SingersRosterService must implement the public projection and roster commands.'
+);
+
+for (const path of [
+  'choirs/choirs-api.service.ts',
+  'choirs/infrastructure/http/vocal-sections-api.service.ts',
+  'singers/singers-api.service.ts'
+]) {
+  const content = source(path);
+  requireCondition(
+    /implements\s+(?:ChoirsPort|VocalSectionsPort|SingersPort)/.test(content),
+    `${path} must implement its application port.`
+  );
+}
+
+for (const [port, service] of [
+  ['ChoirsPort', 'ChoirsApiService'],
+  ['VocalSectionsPort', 'ChoirVocalSectionsApiService'],
+  ['SingersPort', 'SingersApiService'],
+  ['SingersRosterPort', 'SingersRosterService']
+]) {
+  requireCondition(
+    new RegExp(`provide:\\s*${port},\\s*useExisting:\\s*${service}`).test(configuration),
+    `Missing application port binding for ${port}.`
   );
 }
 

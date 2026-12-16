@@ -23,6 +23,7 @@ import { ChoirVocalSectionsApiService } from './choirs/infrastructure/http/vocal
 import { SingersPort } from './singers/application/ports/singers.port';
 import { SingersApiService } from './singers/singers-api.service';
 import { SingersRosterPort } from './singers/application/ports/singers-roster.port';
+import { SingersRosterService } from './singers/application/singers-roster.service';
 import { SingersStore } from './singers/singers.store';
 
 export const appConfig: ApplicationConfig = {
@@ -33,6 +34,7 @@ export const appConfig: ApplicationConfig = {
     ChoirsApiService,
     ChoirVocalSectionsApiService,
     SingersApiService,
+    SingersRosterService,
     AuthSessionStore,
     SingersStore,
     { provide: AuthPort, useExisting: AuthHttpAdapter },
@@ -41,7 +43,7 @@ export const appConfig: ApplicationConfig = {
     { provide: ChoirsPort, useExisting: ChoirsApiService },
     { provide: VocalSectionsPort, useExisting: ChoirVocalSectionsApiService },
     { provide: SingersPort, useExisting: SingersApiService },
-    { provide: SingersRosterPort, useExisting: SingersStore },
+    { provide: SingersRosterPort, useExisting: SingersRosterService },
     provideRouter(routes),
     provideClientHydration()
   ]

@@ -4,10 +4,14 @@ import {
   inject,
   signal
 } from '@angular/core';
-import { finalize } from 'rxjs';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { concat, finalize, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { Choir, ChoirsPort } from '../../choirs/public';
-import { SingersRosterPort } from '../../singers/public';
+import {
+  SingersRosterPort,
+  SingersRosterState
+} from '../../singers/public';
 import { FormationDraftsApiService } from '../../formations/formation-drafts-api.service';
 import { FormationStageComponent } from '../../formations/formation-stage/formation-stage.component';
 import { TransitionRankingComponent } from '../../transitions/transition-ranking/transition-ranking.component';
@@ -32,6 +36,22 @@ function httpStatus(error: unknown): number | null {
     : null;
 }
 
+const EMPTY_ROSTER: SingersRosterState = {
+  singers: [],
+  loading: false,
+  error: null
+};
+
+interface ChoirRosterSnapshot {
+  choirId: number | null;
+  state: SingersRosterState;
+}
+
+const EMPTY_ROSTER_SNAPSHOT: ChoirRosterSnapshot = {
+  choirId: null,
+  state: EMPTY_ROSTER
+};
+
 @Component({
   standalone: true,
   imports: [FormationStageComponent, OptimizationPreferencesComponent, TransitionRankingComponent],
@@ -43,7 +63,7 @@ export class FormationsPage {
   private readonly choirsApi = inject(ChoirsPort);
   private readonly formationDraftsApi = inject(FormationDraftsApiService);
   private readonly transitionsApi = inject(TransitionsApiService);
-  readonly singersRoster = inject(SingersRosterPort);
+  private readonly singersRoster = inject(SingersRosterPort);
 
   readonly concerts = signal<Concert[]>([]);
   readonly repertoire = signal<ConcertRepertoireEntry[]>([]);
@@ -90,6 +110,31 @@ export class FormationsPage {
   readonly choirsLoading = signal(true);
   readonly choirsError = signal(false);
   readonly selectedChoirId = signal<number | null>(null);
+  private readonly rosterSnapshot = toSignal(
+    toObservable(this.selectedChoirId).pipe(
+      switchMap(choirId => choirId === null
+        ? of(EMPTY_ROSTER_SNAPSHOT)
+        : concat(
+          of({
+            choirId,
+            state: { ...EMPTY_ROSTER, loading: true }
+          }),
+          this.singersRoster.watchRoster(choirId).pipe(
+            map(state => ({ choirId, state }))
+          )
+        )
+      )
+    ),
+    { initialValue: EMPTY_ROSTER_SNAPSHOT }
+  );
+  readonly rosterState = computed(() => {
+    const selectedChoirId = this.selectedChoirId();
+    const snapshot = this.rosterSnapshot();
+    if (snapshot.choirId === selectedChoirId) return snapshot.state;
+    return selectedChoirId === null
+      ? EMPTY_ROSTER
+      : { ...EMPTY_ROSTER, loading: true };
+  });
   readonly transitions = signal<TransitionSummary[]>([]);
   readonly selectedTransitionId = signal<number | null>(null);
   readonly transitionVersions = signal<TransitionVersion[]>([]);
@@ -105,7 +150,7 @@ export class FormationsPage {
     () => this.choirs().find(choir => choir.id === this.selectedChoirId())?.name ?? ''
   );
   readonly selectedSingers = computed(
-    () => this.singersRoster.singersByChoir()[this.choirKey()] ?? []
+    () => this.rosterState().singers
   );
 
   readonly singerPositions = signal<Record<number, { x: number; y: number }>>({});
@@ -655,14 +700,14 @@ export class FormationsPage {
   retrySingers(): void {
     const choirId = this.selectedChoirId();
     if (choirId !== null) {
-      this.singersRoster.refreshSingers(choirId);
+      this.singersRoster.refreshRoster(choirId);
     }
   }
 
   private chooseChoir(choirId: number): void {
     this.selectedChoirId.set(choirId);
     this.resetWorkflow();
-    this.singersRoster.loadSingers(choirId);
+    this.singersRoster.loadRoster(choirId);
     this.loadTransitions(choirId);
     this.loadConcerts(choirId);
   }

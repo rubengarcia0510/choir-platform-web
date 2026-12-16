@@ -87,6 +87,29 @@ describe('SingersStore', () => {
     expect(store.singersByChoir()['20']).toEqual([otherSinger]);
   });
 
+  it('keeps loading and errors isolated between choirs', () => {
+    store.loadSingers(10);
+    store.loadSingers(20);
+
+    const request10 = http.expectOne('/api/choirs/10/singers');
+    const request20 = http.expectOne('/api/choirs/20/singers');
+    request10.flush(
+      { message: 'Error de prueba' },
+      { status: 503, statusText: 'Service Unavailable' }
+    );
+
+    expect(store.loadingByChoir()['10']).toBe(false);
+    expect(store.errorsByChoir()['10']).toBeTruthy();
+    expect(store.loadingByChoir()['20']).toBe(true);
+    expect(store.errorsByChoir()['20']).toBeNull();
+
+    request20.flush([{ ...singer, choirId: 20 }]);
+
+    expect(store.loadingByChoir()['20']).toBe(false);
+    expect(store.errorsByChoir()['20']).toBeNull();
+    expect(store.errorsByChoir()['10']).toBeTruthy();
+  });
+
   it('does not send duplicate concurrent requests for the same choir', () => {
     store.loadSingers(10);
     store.loadSingers(10);

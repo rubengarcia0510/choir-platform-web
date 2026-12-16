@@ -65,20 +65,20 @@ export const SingersStore = signalStore(
         }
 
         const key = String(choirId);
+        const generation = (generations[key] ?? 0) + 1;
 
         // No repetir una carga activa ni una carga ya completada.
         if (store.loadingByChoir()[key]) {
-          if (force) {
-            subscriptions[key]?.unsubscribe();
-            delete subscriptions[key];
-          } else {
+          if (!force) {
             return;
           }
+          generations[key] = generation;
+          subscriptions[key]?.unsubscribe();
+          delete subscriptions[key];
         } else if (!force && store.loadedChoirIds()[key]) {
           return;
         }
 
-        const generation = (generations[key] ?? 0) + 1;
         generations[key] = generation;
 
         patchState(store, (state) => ({
@@ -92,7 +92,9 @@ export const SingersStore = signalStore(
           }
         }));
 
-        const subscription = port.list(choirId).pipe(
+        const subscription = new Subscription();
+        subscriptions[key] = subscription;
+        subscription.add(port.list(choirId).pipe(
           tap((singers) => {
             if (generations[key] !== generation) return;
             patchState(store, (state) => {
@@ -139,7 +141,9 @@ export const SingersStore = signalStore(
           }),
           finalize(() => {
             if (generations[key] !== generation) return;
-            delete subscriptions[key];
+            if (subscriptions[key] === subscription) {
+              delete subscriptions[key];
+            }
             patchState(store, (state) => ({
               loadingByChoir: {
                 ...state.loadingByChoir,
@@ -147,8 +151,7 @@ export const SingersStore = signalStore(
               }
             }));
           })
-        ).subscribe();
-        subscriptions[key] = subscription;
+        ).subscribe());
       },
 
       refreshSingers(choirId: number): void {

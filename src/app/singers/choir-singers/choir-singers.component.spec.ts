@@ -19,7 +19,7 @@ describe('ChoirSingersComponent', () => {
     reactivate: ReturnType<typeof vi.fn>;
   };
   let sectionsApi: { list: ReturnType<typeof vi.fn> };
-  let singersRoster: { refreshSingers: ReturnType<typeof vi.fn> };
+  let singersRoster: { refreshRoster: ReturnType<typeof vi.fn> };
 
   const singer: Singer = {
     id: 12,
@@ -56,7 +56,7 @@ describe('ChoirSingersComponent', () => {
     };
 
     singersRoster = {
-      refreshSingers: vi.fn()
+      refreshRoster: vi.fn()
     };
 
     await TestBed.configureTestingModule({
@@ -121,7 +121,7 @@ describe('ChoirSingersComponent', () => {
       mobility: null,
       restrictions: null
     });
-    expect(singersRoster.refreshSingers).toHaveBeenCalledWith(7);
+    expect(singersRoster.refreshRoster).toHaveBeenCalledWith(7);
     expect(component.formOpen()).toBe(false);
     expect(component.success()).toContain('agregado');
   });
@@ -140,7 +140,7 @@ describe('ChoirSingersComponent', () => {
       12,
       expect.objectContaining({ displayName: 'Ana Editada' })
     );
-    expect(singersRoster.refreshSingers).toHaveBeenCalledWith(7);
+    expect(singersRoster.refreshRoster).toHaveBeenCalledWith(7);
     expect(component.success()).toContain('actualizado');
   });
 
@@ -167,7 +167,7 @@ describe('ChoirSingersComponent', () => {
     component.deactivate(singer);
 
     expect(singersApi.deactivate).toHaveBeenCalledWith(7, 12);
-    expect(singersRoster.refreshSingers).toHaveBeenCalledWith(7);
+    expect(singersRoster.refreshRoster).toHaveBeenCalledWith(7);
     expect(component.success()).toContain('baja');
   });
 
@@ -175,7 +175,7 @@ describe('ChoirSingersComponent', () => {
     component.reactivate({ ...singer, active: false });
 
     expect(singersApi.reactivate).toHaveBeenCalledWith(7, 12);
-    expect(singersRoster.refreshSingers).toHaveBeenCalledWith(7);
+    expect(singersRoster.refreshRoster).toHaveBeenCalledWith(7);
     expect(component.success()).toContain('reactivado');
   });
 
@@ -205,6 +205,6 @@ describe('ChoirSingersComponent', () => {
     component.save(new Event('submit'));
 
     expect(component.formError()).toContain('No pudimos guardar');
-    expect(singersRoster.refreshSingers).not.toHaveBeenCalled();
+    expect(singersRoster.refreshRoster).not.toHaveBeenCalled();
   });
 });
