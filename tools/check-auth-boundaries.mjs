@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const appRoot = fileURLToPath(new URL('../src/app/', import.meta.url));
@@ -86,7 +86,7 @@ requireCondition(
 for (const path of [
   'choirs/choirs-api.service.ts',
   'singers/singers-api.service.ts',
-  'singers/vocal-sections-api.service.ts',
+  'choirs/infrastructure/http/vocal-sections-api.service.ts',
   'optimization/optimization-preferences-api.service.ts'
 ]) {
   const content = source(path);
@@ -110,5 +110,162 @@ for (const token of ['AuthPort', 'CsrfTokenPort', 'AuthSessionPort']) {
     `Missing provider binding for ${token}.`
   );
 }
+
+for (const path of [
+  'choirs/choirs-api.service.ts',
+  'choirs/infrastructure/http/vocal-sections-api.service.ts',
+  'singers/singers-api.service.ts'
+]) {
+  const content = source(path);
+  requireCondition(
+    /from\s+['"][^'"]*core\/security\/csrf-token\.port['"]/.test(content),
+    `${path} must depend on CsrfTokenPort`
+  );
+}
+
+const forbiddenPresentationImports = [
+  /ChoirsApiService/,
+  /SingersApiService/,
+  /VocalSectionsApiService/,
+  /ChoirVocalSectionsApiService/,
+  /SingersStore/,
+  /@angular\/common\/http/,
+  /\bHttpClient\b/
+];
+
+for (const path of sourceFiles(join(appRoot, 'pages'))) {
+  const content = readFileSync(path, 'utf8');
+  if (!path.endsWith('.html') && !path.endsWith('.spec.ts')) {
+    for (const pattern of forbiddenPresentationImports) {
+      requireCondition(
+        !pattern.test(content),
+        `Presentation page must not depend on infrastructure/state: ${path}`
+      );
+    }
+  }
+}
+
+for (const path of [
+  'singers/choir-singers/choir-singers.component.ts',
+  'pages/choir/choir.page.ts',
+  'pages/formations/formations.page.ts',
+  'formations/formation-stage.mapper.ts'
+]) {
+  const content = source(path);
+  requireCondition(
+    !/(?:choirs-api\.service|singers-api\.service|vocal-sections-api\.service|singers\.store|\/singers\/singer\.model|\/choirs\/choir\.model|\/singers\/vocal-section\.model)/.test(content),
+    `Forbidden direct cross-feature or infrastructure dependency: ${path}`
+  );
+}
+
+const boundedFeatures = new Set(['choirs', 'singers']);
+const sourceRoots = new Set(['choirs', 'singers', 'formations', 'pages']);
+for (const path of sourceFiles(appRoot)) {
+  if (path.endsWith('.spec.ts')) continue;
+  const sourceRelative = relative(appRoot, path);
+  const sourceFeature = sourceRelative.split(sep)[0];
+  if (!sourceRoots.has(sourceFeature)) continue;
+
+  for (const specifier of imports(readFileSync(path, 'utf8'))) {
+    if (!specifier.startsWith('.')) continue;
+    const targetRelative = relative(
+      appRoot,
+      resolve(dirname(path), specifier)
+    );
+    const targetFeature = targetRelative.split(sep)[0];
+    if (!boundedFeatures.has(targetFeature) || targetFeature === sourceFeature) {
+      continue;
+    }
+
+    requireCondition(
+      targetRelative.split(sep)[1] === 'public',
+      `${sourceRelative} must use ${targetFeature}'s public entry point, not ${specifier}.`
+    );
+  }
+}
+
+const rosterPort = source('singers/application/ports/singers-roster.port.ts');
+requireCondition(
+  /Observable<SingersRosterState>/.test(rosterPort)
+    && !/\bSignal\b|singersByChoir|loadingByChoir|errorsByChoir|SingersStore/.test(rosterPort),
+  'The public roster contract must expose an observable projection, not store state.'
+);
+
+for (const path of sourceFiles(join(appRoot, 'singers', 'application'))) {
+  if (path.endsWith('.spec.ts')) continue;
+  const content = readFileSync(path, 'utf8');
+  requireCondition(
+    !imports(content).some(specifier =>
+      /(?:^|\/)(?:state|infrastructure)(?:\/|$)|(?:^|\/)singers\.store(?:$|\/)/.test(specifier)
+    ),
+    `Singers application must not depend on state, infrastructure, or SingersStore: ${path}`
+  );
+}
+
+const rosterService = source('singers/state/singers-roster.service.ts');
+requireCondition(
+  /extends SingersRosterPort/.test(rosterService)
+    && /this\.store\.loadSingers\(choirId\)/.test(rosterService)
+    && /this\.store\.refreshSingers\(choirId\)/.test(rosterService)
+    && /map\(\(\{ id, displayName, voicePart, voiceSectionId \}\)/.test(rosterService),
+  'The internal state adapter must implement the public projection and roster commands.'
+);
+
+const singersPublicApi = source('singers/public/index.ts');
+requireCondition(
+  /SingersRosterPort/.test(singersPublicApi)
+    && !/SingersRosterService|SingersStore|from\s+['"][^'"]*(?:\/state|\/infrastructure)/.test(singersPublicApi),
+  'The Singers public API must expose the roster contract without internal implementations.'
+);
+
+const formationsPagePath = 'pages/formations/formations.page.ts';
+const formationsPage = source(formationsPagePath);
+const formationsPageImports = imports(formationsPage);
+requireCondition(
+  formationsPageImports.includes('../../singers/public')
+    && /\bSingersRosterPort\b/.test(formationsPage)
+    && !formationsPageImports.some(specifier =>
+      /singers\/(?:application|state|infrastructure)(?:\/|$)|singers\.store|singers-roster\.service/.test(specifier)
+    )
+    && !/\bSingersStore\b|\bSingersRosterService\b/.test(formationsPage),
+  'Formations must consume Singers only through its public roster contract.'
+);
+
+requireCondition(
+  /provide:\s*SingersRosterPort,\s*useExisting:\s*SingersRosterService/.test(configuration)
+    && /inject\(SingersRosterPort\)/.test(formationsPage),
+  'Formations must depend on the replaceable roster port, not its configured implementation.'
+);
+
+for (const path of [
+  'choirs/choirs-api.service.ts',
+  'choirs/infrastructure/http/vocal-sections-api.service.ts',
+  'singers/singers-api.service.ts'
+]) {
+  const content = source(path);
+  requireCondition(
+    /implements\s+(?:ChoirsPort|VocalSectionsPort|SingersPort)/.test(content),
+    `${path} must implement its application port.`
+  );
+}
+
+for (const [port, service] of [
+  ['ChoirsPort', 'ChoirsApiService'],
+  ['VocalSectionsPort', 'ChoirVocalSectionsApiService'],
+  ['SingersPort', 'SingersApiService'],
+  ['SingersRosterPort', 'SingersRosterService']
+]) {
+  requireCondition(
+    new RegExp(`provide:\\s*${port},\\s*useExisting:\\s*${service}`).test(configuration),
+    `Missing application port binding for ${port}.`
+  );
+}
+
+requireCondition(
+  /export \{ ChoirSingersComponent \} from '..\/choir-singers\/choir-singers\.component'/.test(
+    source('singers/public/index.ts')
+  ),
+  'ChoirSingersComponent must be exposed through the Singers public entry point.'
+);
 
 console.log('Authentication dependency boundaries are valid.');

@@ -1,7 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
-import { Choir } from '../../choirs/choir.model';
-import { ChoirsApiService } from '../../choirs/choirs-api.service';
-import { ChoirSingersComponent } from '../../singers/choir-singers/choir-singers.component';
+import { Choir, ChoirsPort } from '../../choirs/public';
+import { ChoirSingersComponent } from '../../singers/public';
 
 @Component({
   standalone: true,
@@ -10,7 +9,7 @@ import { ChoirSingersComponent } from '../../singers/choir-singers/choir-singers
   styleUrl: './choir.page.scss'
 })
 export class ChoirPage {
-  private readonly api = inject(ChoirsApiService);
+  private readonly api = inject(ChoirsPort);
 
   readonly choirs = signal<Choir[]>([]);
   readonly loading = signal(false);

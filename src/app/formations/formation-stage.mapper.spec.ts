@@ -1,41 +1,26 @@
 import { FormationDraftPosition } from './formation-draft.model';
 import { mapFormationStageSingers } from './formation-stage.mapper';
-import { Singer } from '../singers/singer.model';
+import { FormationRosterSinger } from '../singers/public';
 
 describe('mapFormationStageSingers', () => {
-  const singers: Singer[] = [
+  const singers: FormationRosterSinger[] = [
     {
       id: 1,
-      choirId: 10,
       displayName: 'Ana',
-      email: null,
       voicePart: 'Soprano',
-      voiceSectionId: 1,
-      mobility: null,
-      restrictions: null,
-      active: true
+      voiceSectionId: 1
     },
     {
       id: 2,
-      choirId: 10,
       displayName: 'Bea',
-      email: null,
       voicePart: 'Soprano',
-      voiceSectionId: 1,
-      mobility: null,
-      restrictions: null,
-      active: true
+      voiceSectionId: 1
     },
     {
       id: 3,
-      choirId: 10,
       displayName: 'Carla',
-      email: null,
       voicePart: 'Contralto',
-      voiceSectionId: 2,
-      mobility: null,
-      restrictions: null,
-      active: true
+      voiceSectionId: 2
     }
   ];
 

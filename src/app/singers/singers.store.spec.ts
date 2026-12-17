@@ -6,6 +6,8 @@ import {
 } from '@angular/common/http/testing';
 import { AuthHttpAdapter } from '../auth/infrastructure/http/auth-http.adapter';
 import { CsrfTokenPort } from '../core/security/csrf-token.port';
+import { SingersPort } from './application/ports/singers.port';
+import { SingersApiService } from './singers-api.service';
 
 import { Singer } from './singer.model';
 import { SingersStore } from './singers.store';
@@ -32,7 +34,9 @@ describe('SingersStore', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         AuthHttpAdapter,
-        { provide: CsrfTokenPort, useExisting: AuthHttpAdapter }
+        { provide: CsrfTokenPort, useExisting: AuthHttpAdapter },
+        SingersApiService,
+        { provide: SingersPort, useExisting: SingersApiService }
       ]
     });
 
@@ -83,6 +87,29 @@ describe('SingersStore', () => {
     expect(store.singersByChoir()['20']).toEqual([otherSinger]);
   });
 
+  it('keeps loading and errors isolated between choirs', () => {
+    store.loadSingers(10);
+    store.loadSingers(20);
+
+    const request10 = http.expectOne('/api/choirs/10/singers');
+    const request20 = http.expectOne('/api/choirs/20/singers');
+    request10.flush(
+      { message: 'Error de prueba' },
+      { status: 503, statusText: 'Service Unavailable' }
+    );
+
+    expect(store.loadingByChoir()['10']).toBe(false);
+    expect(store.errorsByChoir()['10']).toBeTruthy();
+    expect(store.loadingByChoir()['20']).toBe(true);
+    expect(store.errorsByChoir()['20']).toBeNull();
+
+    request20.flush([{ ...singer, choirId: 20 }]);
+
+    expect(store.loadingByChoir()['20']).toBe(false);
+    expect(store.errorsByChoir()['20']).toBeNull();
+    expect(store.errorsByChoir()['10']).toBeTruthy();
+  });
+
   it('does not send duplicate concurrent requests for the same choir', () => {
     store.loadSingers(10);
     store.loadSingers(10);
@@ -91,6 +118,20 @@ describe('SingersStore', () => {
     expect(requests.length).toBe(1);
 
     requests[0].flush([singer]);
+  });
+
+  it('does not lose a forced refresh requested during a load', () => {
+    store.loadSingers(10);
+    const initial = http.expectOne('/api/choirs/10/singers');
+
+    store.loadSingers(10, true);
+    const refresh = http.expectOne('/api/choirs/10/singers');
+
+    expect(initial.cancelled).toBe(true);
+    refresh.flush([{ ...singer, displayName: 'Actualizado' }]);
+
+    expect(store.singersByChoir()['10'][0].displayName).toBe('Actualizado');
+    expect(store.loadingByChoir()['10']).toBe(false);
   });
 
   it('updates normalized entities when a choir is reloaded', () => {

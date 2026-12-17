@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Observable, of, Subject, throwError } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
-import { ChoirsApiService } from '../choirs/choirs-api.service';
+import { ChoirsPort } from '../choirs/application/ports/choirs.port';
 import { FormationDraftsApiService } from '../formations/formation-drafts-api.service';
-import { SingersStore } from '../singers/singers.store';
+import { SingersRosterPort } from '../singers/application/ports/singers-roster.port';
 import { FormationsPage } from '../pages/formations/formations.page';
 import { TransitionsApiService } from './transitions-api.service';
 import {
@@ -24,10 +24,6 @@ describe('CHOIR-116 - flujo de selección de transiciones', () => {
     displayName: 'Directora de prueba',
     email: 'directora@example.test'
   });
-  const singersByChoir = signal<Record<string, never[]>>({});
-  const loadingByChoir = signal<Record<string, boolean>>({});
-  const errorsByChoir = signal<Record<string, string | null>>({});
-
   const listChoirs = vi.fn();
   const listConcerts = vi.fn();
   const listConcertRepertoire = vi.fn();
@@ -160,10 +156,6 @@ describe('CHOIR-116 - flujo de selección de transiciones', () => {
       displayName: 'Directora de prueba',
       email: 'directora@example.test'
     });
-    singersByChoir.set({});
-    loadingByChoir.set({});
-    errorsByChoir.set({});
-
     listChoirs.mockReset().mockReturnValue(of([
       { id: 10, name: 'Coro de prueba', description: null, archived: false },
       { id: 11, name: 'Segundo coro', description: null, archived: false }
@@ -192,7 +184,7 @@ describe('CHOIR-116 - flujo de selección de transiciones', () => {
       imports: [FormationsPage],
       providers: [
         { provide: AuthService, useValue: { currentDirector } },
-        { provide: ChoirsApiService, useValue: { list: listChoirs } },
+        { provide: ChoirsPort, useValue: { list: listChoirs } },
         {
           provide: FormationDraftsApiService,
           useValue: {
@@ -211,12 +203,11 @@ describe('CHOIR-116 - flujo de selección de transiciones', () => {
           useValue: { listTransitions, listVersions, listAlternatives }
         },
         {
-          provide: SingersStore,
+          provide: SingersRosterPort,
           useValue: {
-            singersByChoir,
-            loadingByChoir,
-            errorsByChoir,
-            loadSingers: vi.fn()
+            watchRoster: () => of({ singers: [], loading: false, error: null }),
+            loadRoster: vi.fn(),
+            refreshRoster: vi.fn()
           }
         }
       ]

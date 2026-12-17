@@ -14,6 +14,8 @@ import { AuthError, DirectorSession } from './auth/domain/auth.models';
 import { AuthHttpAdapter } from './auth/infrastructure/http/auth-http.adapter';
 import { AuthSessionStore } from './auth/state/auth-session.store';
 import { CsrfTokenPort } from './core/security/csrf-token.port';
+import { ChoirsPort } from './choirs/application/ports/choirs.port';
+import { SingersRosterPort } from './singers/application/ports/singers-roster.port';
 
 @Component({ standalone: true, template: '' })
 class ProtectedRouteTestPage {}
@@ -44,6 +46,15 @@ describe('App shell - CHOIR-11 / CHOIR-64', () => {
         provideRouter(routes),
         AuthHttpAdapter,
         { provide: CsrfTokenPort, useExisting: AuthHttpAdapter },
+        { provide: ChoirsPort, useValue: { list: () => of([]) } },
+        {
+          provide: SingersRosterPort,
+          useValue: {
+            watchRoster: () => of({ singers: [], loading: false, error: null }),
+            loadRoster: vi.fn(),
+            refreshRoster: vi.fn()
+          }
+        },
         {
           provide: AuthService,
           useValue: {
@@ -379,6 +390,15 @@ describe('App protected session restoration navigation', () => {
         AuthSessionStore,
         { provide: AuthPort, useValue: authPort },
         { provide: AuthSessionPort, useExisting: AuthSessionStore },
+        { provide: ChoirsPort, useValue: { list: () => of([]) } },
+        {
+          provide: SingersRosterPort,
+          useValue: {
+            watchRoster: () => of({ singers: [], loading: false, error: null }),
+            loadRoster: vi.fn(),
+            refreshRoster: vi.fn()
+          }
+        },
       ],
     }).compileComponents();
 

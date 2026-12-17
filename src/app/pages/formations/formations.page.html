@@ -284,8 +284,8 @@
         [singers]="stageSingers()"
         [directorName]="auth.currentDirector()?.displayName ?? null"
         [loading]="choirsLoading()"
-        [singersLoading]="selectedChoirId() !== null && singersStore.loadingByChoir()[choirKey()]"
-        [error]="selectedChoirId() !== null ? singersStore.errorsByChoir()[choirKey()] ?? null : null"
+        [singersLoading]="rosterState().loading"
+        [error]="rosterState().error"
         [draftLoading]="draftLoading()"
         [hasDraft]="selectedFormationId() === null || selectedDraft() !== null"
         [canEdit]="canSaveDraft()"
@@ -303,7 +303,7 @@
       <h2>Integrantes</h2>
       @if (selectedChoirId() === null) {
         <p>Elegí un coro para consultar su elenco.</p>
-      } @else if (singersStore.loadingByChoir()[choirKey()]) {
+      } @else if (rosterState().loading) {
         <div
           class="singer-list-skeleton"
           role="status"
@@ -345,8 +345,8 @@
             </span>
           </span>
         </div>
-      } @else if (singersStore.errorsByChoir()[choirKey()]) {
-        <p role="alert">{{ singersStore.errorsByChoir()[choirKey()] }}</p>
+      } @else if (rosterState().error) {
+        <p role="alert">{{ rosterState().error }}</p>
         <button
           class="button button-primary"
           type="button"

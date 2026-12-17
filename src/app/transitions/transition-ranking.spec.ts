@@ -5,11 +5,11 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Observable, of, Subject, throwError } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
-import { ChoirsApiService } from '../choirs/choirs-api.service';
+import { ChoirsPort } from '../choirs/application/ports/choirs.port';
 import { FormationDraftsApiService } from '../formations/formation-drafts-api.service';
 import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../optimization/optimization-preferences.model';
 import { OptimizationPreferencesApiService } from '../optimization/optimization-preferences-api.service';
-import { SingersStore } from '../singers/singers.store';
+import { SingersRosterPort } from '../singers/application/ports/singers-roster.port';
 import { FormationsPage } from '../pages/formations/formations.page';
 import { TransitionsApiService } from './transitions-api.service';
 import {
@@ -27,10 +27,6 @@ describe('CHOIR-116 - ranking y explicación de alternativas', () => {
     displayName: 'Directora de prueba',
     email: 'directora@example.test'
   });
-
-  const singersByChoir = signal<Record<string, never[]>>({});
-  const loadingByChoir = signal<Record<string, boolean>>({});
-  const errorsByChoir = signal<Record<string, string | null>>({});
 
   const listChoirs = vi.fn();
   const listConcerts = vi.fn();
@@ -204,10 +200,6 @@ describe('CHOIR-116 - ranking y explicación de alternativas', () => {
       email: 'directora@example.test'
     });
 
-    singersByChoir.set({});
-    loadingByChoir.set({});
-    errorsByChoir.set({});
-
     listChoirs.mockReset().mockReturnValue(of([
       {
         id: 10,
@@ -248,7 +240,7 @@ describe('CHOIR-116 - ranking y explicación de alternativas', () => {
           useValue: { currentDirector }
         },
         {
-          provide: ChoirsApiService,
+          provide: ChoirsPort,
           useValue: { list: listChoirs }
         },
         {
@@ -273,12 +265,11 @@ describe('CHOIR-116 - ranking y explicación de alternativas', () => {
           }
         },
         {
-          provide: SingersStore,
+          provide: SingersRosterPort,
           useValue: {
-            singersByChoir,
-            loadingByChoir,
-            errorsByChoir,
-            loadSingers: vi.fn()
+            watchRoster: () => of({ singers: [], loading: false, error: null }),
+            loadRoster: vi.fn(),
+            refreshRoster: vi.fn()
           }
         },
         {

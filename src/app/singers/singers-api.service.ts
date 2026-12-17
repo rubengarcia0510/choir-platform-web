@@ -3,19 +3,13 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap } from 'rxjs';
 
 import { CsrfTokenPort } from '../core/security/csrf-token.port';
-import { Singer } from './singer.model';
+import { Singer } from './domain/singer.model';
+import { SingerCommand, SingersPort } from './application/ports/singers.port';
 
-export interface SingerRequest {
-  displayName: string;
-  email: string | null;
-  voicePart: string | null;
-  voiceSectionId: number | null;
-  mobility: string | null;
-  restrictions: string | null;
-}
+export type SingerRequest = SingerCommand;
 
 @Injectable({ providedIn: 'root' })
-export class SingersApiService {
+export class SingersApiService implements SingersPort {
   private readonly http = inject(HttpClient);
   private readonly csrf = inject(CsrfTokenPort);
 

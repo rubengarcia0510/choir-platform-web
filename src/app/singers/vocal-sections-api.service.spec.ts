@@ -9,12 +9,13 @@ import { AuthHttpAdapter } from '../auth/infrastructure/http/auth-http.adapter';
 import { CsrfTokenPort } from '../core/security/csrf-token.port';
 import {
   VocalSectionRequest,
-  VocalSectionsApiService
-} from './vocal-sections-api.service';
-import { VocalSection } from './vocal-section.model';
+  ChoirVocalSectionsApiService
+} from '../choirs/infrastructure/http/vocal-sections-api.service';
+import { VocalSection } from '../choirs/domain/vocal-section.model';
+import { VocalSectionsPort } from '../choirs/application/ports/vocal-sections.port';
 
-describe('VocalSectionsApiService', () => {
-  let service: VocalSectionsApiService;
+describe('ChoirVocalSectionsApiService', () => {
+  let service: ChoirVocalSectionsApiService;
   let http: HttpTestingController;
 
   const section: VocalSection = {
@@ -37,11 +38,13 @@ describe('VocalSectionsApiService', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         AuthHttpAdapter,
-        { provide: CsrfTokenPort, useExisting: AuthHttpAdapter }
+        { provide: CsrfTokenPort, useExisting: AuthHttpAdapter },
+        ChoirVocalSectionsApiService,
+        { provide: VocalSectionsPort, useExisting: ChoirVocalSectionsApiService }
       ]
     });
 
-    service = TestBed.inject(VocalSectionsApiService);
+    service = TestBed.inject(ChoirVocalSectionsApiService);
     http = TestBed.inject(HttpTestingController);
   });
 

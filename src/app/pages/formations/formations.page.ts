@@ -1,15 +1,17 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   computed,
   inject,
   signal
 } from '@angular/core';
-import { finalize } from 'rxjs';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { concat, finalize, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
-import { Choir } from '../../choirs/choir.model';
-import { ChoirsApiService } from '../../choirs/choirs-api.service';
-import { SingersStore } from '../../singers/singers.store';
+import { Choir, ChoirsPort } from '../../choirs/public';
+import {
+  SingersRosterPort,
+  SingersRosterState
+} from '../../singers/public';
 import { FormationDraftsApiService } from '../../formations/formation-drafts-api.service';
 import { FormationStageComponent } from '../../formations/formation-stage/formation-stage.component';
 import { TransitionRankingComponent } from '../../transitions/transition-ranking/transition-ranking.component';
@@ -25,6 +27,31 @@ import {
 import { TransitionsApiService } from '../../transitions/transitions-api.service';
 import { TransitionSummary, TransitionVersion, TransitionAlternativeRankingResult } from '../../transitions/transition.model';
 
+function httpStatus(error: unknown): number | null {
+  return typeof error === 'object'
+    && error !== null
+    && 'status' in error
+    && typeof (error as { status?: unknown }).status === 'number'
+    ? (error as { status: number }).status
+    : null;
+}
+
+const EMPTY_ROSTER: SingersRosterState = {
+  singers: [],
+  loading: false,
+  error: null
+};
+
+interface ChoirRosterSnapshot {
+  choirId: number | null;
+  state: SingersRosterState;
+}
+
+const EMPTY_ROSTER_SNAPSHOT: ChoirRosterSnapshot = {
+  choirId: null,
+  state: EMPTY_ROSTER
+};
+
 @Component({
   standalone: true,
   imports: [FormationStageComponent, OptimizationPreferencesComponent, TransitionRankingComponent],
@@ -33,10 +60,10 @@ import { TransitionSummary, TransitionVersion, TransitionAlternativeRankingResul
 })
 export class FormationsPage {
   readonly auth = inject(AuthService);
-  private readonly choirsApi = inject(ChoirsApiService);
+  private readonly choirsApi = inject(ChoirsPort);
   private readonly formationDraftsApi = inject(FormationDraftsApiService);
   private readonly transitionsApi = inject(TransitionsApiService);
-  readonly singersStore = inject(SingersStore);
+  private readonly singersRoster = inject(SingersRosterPort);
 
   readonly concerts = signal<Concert[]>([]);
   readonly repertoire = signal<ConcertRepertoireEntry[]>([]);
@@ -83,6 +110,31 @@ export class FormationsPage {
   readonly choirsLoading = signal(true);
   readonly choirsError = signal(false);
   readonly selectedChoirId = signal<number | null>(null);
+  private readonly rosterSnapshot = toSignal(
+    toObservable(this.selectedChoirId).pipe(
+      switchMap(choirId => choirId === null
+        ? of(EMPTY_ROSTER_SNAPSHOT)
+        : concat(
+          of({
+            choirId,
+            state: { ...EMPTY_ROSTER, loading: true }
+          }),
+          this.singersRoster.watchRoster(choirId).pipe(
+            map(state => ({ choirId, state }))
+          )
+        )
+      )
+    ),
+    { initialValue: EMPTY_ROSTER_SNAPSHOT }
+  );
+  readonly rosterState = computed(() => {
+    const selectedChoirId = this.selectedChoirId();
+    const snapshot = this.rosterSnapshot();
+    if (snapshot.choirId === selectedChoirId) return snapshot.state;
+    return selectedChoirId === null
+      ? EMPTY_ROSTER
+      : { ...EMPTY_ROSTER, loading: true };
+  });
   readonly transitions = signal<TransitionSummary[]>([]);
   readonly selectedTransitionId = signal<number | null>(null);
   readonly transitionVersions = signal<TransitionVersion[]>([]);
@@ -98,7 +150,7 @@ export class FormationsPage {
     () => this.choirs().find(choir => choir.id === this.selectedChoirId())?.name ?? ''
   );
   readonly selectedSingers = computed(
-    () => this.singersStore.singersByChoir()[this.choirKey()] ?? []
+    () => this.rosterState().singers
   );
 
   readonly singerPositions = signal<Record<number, { x: number; y: number }>>({});
@@ -229,10 +281,10 @@ export class FormationsPage {
   }
 
   private positionLockErrorMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse && error.status === 403) {
+    if (httpStatus(error) === 403) {
       return 'No estás autorizado para cambiar el bloqueo de esta posición.';
     }
-    if (error instanceof HttpErrorResponse && error.status === 409) {
+    if (httpStatus(error) === 409) {
       return 'La versión ya no permite cambiar el bloqueo. Recargá el borrador e intentá nuevamente.';
     }
     return 'No se pudo cambiar el bloqueo de la posición. El estado no fue modificado; podés reintentar.';
@@ -537,7 +589,7 @@ export class FormationsPage {
         }
 
         this.creatingFormation.set(false);
-        const message = error instanceof HttpErrorResponse && error.status === 400
+        const message = httpStatus(error) === 400
           ? 'No se pudo crear la formación. Revisá el nombre y el contenido del borrador.'
           : 'No se pudo crear la formación. Intentá nuevamente.';
         this.createFormationError.set(message);
@@ -648,14 +700,14 @@ export class FormationsPage {
   retrySingers(): void {
     const choirId = this.selectedChoirId();
     if (choirId !== null) {
-      this.singersStore.loadSingers(choirId, true);
+      this.singersRoster.refreshRoster(choirId);
     }
   }
 
   private chooseChoir(choirId: number): void {
     this.selectedChoirId.set(choirId);
     this.resetWorkflow();
-    this.singersStore.loadSingers(choirId);
+    this.singersRoster.loadRoster(choirId);
     this.loadTransitions(choirId);
     this.loadConcerts(choirId);
   }
