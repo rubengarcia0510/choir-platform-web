@@ -27,30 +27,6 @@ describe('FormationDraftsApiService', () => {
     http.verify();
   });
 
-  it('lista los conciertos del coro', () => {
-    service.listConcerts(10).subscribe();
-
-    const request = http.expectOne('/api/choirs/10/concerts');
-
-    expect(request.request.method).toBe('GET');
-    expect(request.request.withCredentials).toBe(true);
-
-    request.flush([]);
-  });
-
-  it('lista las obras del concierto seleccionado', () => {
-    service.listConcertRepertoire(10, 20).subscribe();
-
-    const request = http.expectOne(
-      '/api/choirs/10/concerts/20/repertoire'
-    );
-
-    expect(request.request.method).toBe('GET');
-    expect(request.request.withCredentials).toBe(true);
-
-    request.flush([]);
-  });
-
   it('lista formaciones de una inclusión concreta del repertorio', () => {
     service.listFormations(10, 20, 30).subscribe();
 

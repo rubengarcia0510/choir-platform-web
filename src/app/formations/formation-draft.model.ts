@@ -1,23 +1,3 @@
-export interface Concert {
-  id: number;
-  choirId: number;
-  title: string;
-  concertDate: string;
-  venue: string | null;
-  status: string;
-}
-
-export interface ConcertRepertoireEntry {
-  concertId: number;
-  repertoireItemId: number;
-  orderIndex: number;
-  durationMinutes: number | null;
-  stageRequirements: string | null;
-  title: string;
-  composer: string | null;
-  arranger: string | null;
-}
-
 export interface FormationSummary {
   id: number;
   name: string;

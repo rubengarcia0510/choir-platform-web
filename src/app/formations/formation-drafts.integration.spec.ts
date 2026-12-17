@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 
 import { AuthService } from '../auth/auth.service';
 import { ChoirsPort } from '../choirs/application/ports/choirs.port';
+import { ConcertsPort } from '../concerts/public';
 import { FormationsPage } from '../pages/formations/formations.page';
 import { Singer } from '../singers/singer.model';
 import {
@@ -133,14 +134,19 @@ describe('FormationsPage - integración de borradores CHOIR-21', () => {
         {
           provide: FormationDraftsApiService,
           useValue: {
-            listConcerts,
-            listConcertRepertoire,
             listFormations,
             createFormation,
             getDraft,
             saveDraftPositions,
             lockPosition,
             unlockPosition
+          }
+        },
+        {
+          provide: ConcertsPort,
+          useValue: {
+            listConcerts,
+            listConcertRepertoire
           }
         },
           {

@@ -3,8 +3,6 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import {
-  Concert,
-  ConcertRepertoireEntry,
   CreateFormationRequest,
   CreateFormationResponse,
   FormationDraft,
@@ -15,23 +13,6 @@ import {
 @Injectable({ providedIn: 'root' })
 export class FormationDraftsApiService {
   private readonly http = inject(HttpClient);
-
-  listConcerts(choirId: number): Observable<Concert[]> {
-    return this.http.get<Concert[]>(
-      `/api/choirs/${choirId}/concerts`,
-      { withCredentials: true }
-    );
-  }
-
-  listConcertRepertoire(
-    choirId: number,
-    concertId: number
-  ): Observable<ConcertRepertoireEntry[]> {
-    return this.http.get<ConcertRepertoireEntry[]>(
-      `/api/choirs/${choirId}/concerts/${concertId}/repertoire`,
-      { withCredentials: true }
-    );
-  }
 
   listFormations(
     choirId: number,

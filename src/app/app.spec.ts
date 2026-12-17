@@ -13,6 +13,7 @@ import { AuthService } from './auth/auth.service';
 import { AuthError, DirectorSession } from './auth/domain/auth.models';
 import { AuthHttpAdapter } from './auth/infrastructure/http/auth-http.adapter';
 import { AuthSessionStore } from './auth/state/auth-session.store';
+import { ConcertsPort } from './concerts/public';
 import { CsrfTokenPort } from './core/security/csrf-token.port';
 import { ChoirsPort } from './choirs/application/ports/choirs.port';
 import { SingersRosterPort } from './singers/application/ports/singers-roster.port';
@@ -47,6 +48,13 @@ describe('App shell - CHOIR-11 / CHOIR-64', () => {
         AuthHttpAdapter,
         { provide: CsrfTokenPort, useExisting: AuthHttpAdapter },
         { provide: ChoirsPort, useValue: { list: () => of([]) } },
+        {
+          provide: ConcertsPort,
+          useValue: {
+            listConcerts: () => of([]),
+            listConcertRepertoire: () => of([])
+          }
+        },
         {
           provide: SingersRosterPort,
           useValue: {
@@ -235,6 +243,20 @@ describe('App shell - CHOIR-11 / CHOIR-64', () => {
       '/app/conciertos',
       '/app/formaciones'
     ]);
+  });
+
+  it('keeps the concerts screen reachable from the workspace route', async () => {
+    session = testDirector;
+
+    const router = TestBed.inject(Router);
+    const fixture = TestBed.createComponent(App);
+
+    await router.navigateByUrl('/app/conciertos');
+    fixture.detectChanges();
+
+    expect(router.url).toBe('/app/conciertos');
+    expect((fixture.nativeElement as HTMLElement).textContent)
+      .toContain('Conciertos');
   });
 
   it('redirects an unauthenticated director away from the workspace', async () => {

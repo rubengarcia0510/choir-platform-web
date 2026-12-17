@@ -6,6 +6,7 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { ChoirsPort } from '../choirs/application/ports/choirs.port';
+import { ConcertsPort } from '../concerts/public';
 import { FormationDraftsApiService } from '../formations/formation-drafts-api.service';
 import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../optimization/optimization-preferences.model';
 import { OptimizationPreferencesApiService } from '../optimization/optimization-preferences-api.service';
@@ -244,10 +245,12 @@ describe('CHOIR-116 - ranking y explicación de alternativas', () => {
           useValue: { list: listChoirs }
         },
         {
+          provide: ConcertsPort,
+          useValue: { listConcerts, listConcertRepertoire }
+        },
+        {
           provide: FormationDraftsApiService,
           useValue: {
-            listConcerts,
-            listConcertRepertoire,
             listFormations,
             createFormation,
             getDraft,

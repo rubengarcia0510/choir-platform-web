@@ -5,6 +5,7 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { ChoirsPort } from '../choirs/application/ports/choirs.port';
+import { ConcertsPort } from '../concerts/public';
 import { FormationDraftsApiService } from '../formations/formation-drafts-api.service';
 import { SingersRosterPort } from '../singers/application/ports/singers-roster.port';
 import { FormationsPage } from '../pages/formations/formations.page';
@@ -186,10 +187,12 @@ describe('CHOIR-116 - flujo de selección de transiciones', () => {
         { provide: AuthService, useValue: { currentDirector } },
         { provide: ChoirsPort, useValue: { list: listChoirs } },
         {
+          provide: ConcertsPort,
+          useValue: { listConcerts, listConcertRepertoire }
+        },
+        {
           provide: FormationDraftsApiService,
           useValue: {
-            listConcerts,
-            listConcertRepertoire,
             listFormations,
             createFormation,
             getDraft,
