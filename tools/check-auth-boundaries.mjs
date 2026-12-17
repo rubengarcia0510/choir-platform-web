@@ -158,8 +158,14 @@ for (const path of [
   );
 }
 
-const boundedFeatures = new Set(['choirs', 'singers']);
-const sourceRoots = new Set(['choirs', 'singers', 'formations', 'pages']);
+const boundedFeatures = new Set(['choirs', 'singers', 'concerts']);
+const sourceRoots = new Set([
+  'choirs',
+  'singers',
+  'concerts',
+  'formations',
+  'pages'
+]);
 for (const path of sourceFiles(appRoot)) {
   if (path.endsWith('.spec.ts')) continue;
   const sourceRelative = relative(appRoot, path);
@@ -268,4 +274,91 @@ requireCondition(
   'ChoirSingersComponent must be exposed through the Singers public entry point.'
 );
 
-console.log('Authentication dependency boundaries are valid.');
+const concertsDomainRoot = join(appRoot, 'concerts', 'domain');
+for (const path of sourceFiles(concertsDomainRoot)) {
+  const content = readFileSync(path, 'utf8');
+  requireCondition(
+    !/@angular\/|@angular\/common\/http|\bHttpClient\b|\bConcert\w*Dto\b/.test(content),
+    `Concerts domain must not depend on frameworks, HTTP, or DTOs: ${path}`
+  );
+  requireCondition(
+    !imports(content).some(specifier =>
+      /(?:^|\/)(?:application|infrastructure)(?:\/|$)/.test(specifier)
+    ),
+    `Concerts domain must not depend on application or infrastructure: ${path}`
+  );
+}
+
+const concertsPort = source('concerts/application/ports/concerts.port.ts');
+requireCondition(
+  /listConcerts\(choirId: number\)/.test(concertsPort)
+    && /listConcertRepertoire\(/.test(concertsPort)
+    && /Observable<Concert\[\]>/.test(concertsPort)
+    && /Observable<ConcertRepertoireEntry\[\]>/.test(concertsPort)
+    && !/@angular\/common\/http|\bHttpClient\b|Dto\b/.test(concertsPort),
+  'ConcertsPort must expose domain queries without HTTP or DTO details.'
+);
+
+for (const path of sourceFiles(join(appRoot, 'concerts', 'application'))) {
+  if (path.endsWith('.spec.ts')) continue;
+  const content = readFileSync(path, 'utf8');
+  requireCondition(
+    !/@angular\/common\/http|\bHttpClient\b|\bConcert\w*Dto\b/.test(content)
+      && !imports(content).some(specifier =>
+        /(?:^|\/)infrastructure(?:\/|$)/.test(specifier)
+      ),
+    `Concerts application must not depend on HTTP, DTOs, or infrastructure: ${path}`
+  );
+}
+
+const concertsAdapter = source('concerts/infrastructure/http/concerts-http.adapter.ts');
+requireCondition(
+  /implements ConcertsPort/.test(concertsAdapter)
+    && /\/api\/choirs\/\$\{choirId\}\/concerts/.test(concertsAdapter)
+    && /\/api\/choirs\/\$\{choirId\}\/concerts\/\$\{concertId\}\/repertoire/.test(concertsAdapter),
+  'The Concerts HTTP adapter must implement the port and existing endpoints.'
+);
+
+const concertsPublicApi = source('concerts/public/index.ts');
+requireCondition(
+  /ConcertsPort/.test(concertsPublicApi)
+    && /ConcertRepertoireEntry/.test(concertsPublicApi)
+    && /Concert/.test(concertsPublicApi)
+    && !/ConcertsHttpAdapter|ConcertDto|ConcertRepertoireEntryDto|infrastructure/.test(concertsPublicApi),
+  'Concerts public API must export only contracts and domain models.'
+);
+
+const formationDraftModel = source('formations/formation-draft.model.ts');
+requireCondition(
+  !/export interface Concert(?:RepertoireEntry)?\b/.test(formationDraftModel),
+  'Concert and repertoire domain models must be owned by Concerts, not Formations.'
+);
+
+const formationDraftsAdapter = source('formations/formation-drafts-api.service.ts');
+requireCondition(
+  !/\bConcert(?:RepertoireEntry)?\b|listConcerts|listConcertRepertoire/.test(formationDraftsAdapter),
+  'FormationDraftsApiService must not own concert or repertoire operations.'
+);
+
+requireCondition(
+  formationsPageImports.includes('../../concerts/public')
+    && /\bConcertsPort\b/.test(formationsPage)
+    && !formationsPageImports.some(specifier =>
+      /concerts\/(?:application|domain|infrastructure)(?:\/|$)|concerts-http\.adapter|concerts\.dto/.test(specifier)
+    )
+    && !/\bConcertsHttpAdapter\b|\bConcertDto\b|\bConcertRepertoireEntryDto\b/.test(formationsPage),
+  'Formations must consume concert and repertoire types only through concerts/public.'
+);
+
+requireCondition(
+  /provide:\s*ConcertsPort,\s*useExisting:\s*ConcertsHttpAdapter/.test(configuration),
+  'ConcertsPort must be bound to the HTTP adapter in the composition root.'
+);
+
+const concertsRoutes = source('app.routes.ts');
+requireCondition(
+  /path:\s*'conciertos'[\s\S]*?pages\/concerts\/concerts\.page/.test(concertsRoutes),
+  'The existing concerts route must remain connected to its page.'
+);
+
+console.log('Authentication and feature boundaries are valid.');

@@ -9,6 +9,11 @@ import { concat, finalize, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { Choir, ChoirsPort } from '../../choirs/public';
 import {
+  Concert,
+  ConcertRepertoireEntry,
+  ConcertsPort
+} from '../../concerts/public';
+import {
   SingersRosterPort,
   SingersRosterState
 } from '../../singers/public';
@@ -19,8 +24,6 @@ import { OptimizationPreferencesComponent } from '../../optimization/optimizatio
 import { FormationStageSinger } from '../../formations/formation-stage.model';
 import { mapFormationStageSingers } from '../../formations/formation-stage.mapper';
 import {
-  Concert,
-  ConcertRepertoireEntry,
   FormationDraft,
   FormationSummary
 } from '../../formations/formation-draft.model';
@@ -61,6 +64,7 @@ const EMPTY_ROSTER_SNAPSHOT: ChoirRosterSnapshot = {
 export class FormationsPage {
   readonly auth = inject(AuthService);
   private readonly choirsApi = inject(ChoirsPort);
+  private readonly concertsApi = inject(ConcertsPort);
   private readonly formationDraftsApi = inject(FormationDraftsApiService);
   private readonly transitionsApi = inject(TransitionsApiService);
   private readonly singersRoster = inject(SingersRosterPort);
@@ -400,7 +404,7 @@ export class FormationsPage {
 
     this.loadTransitionAlternatives();
     this.repertoireLoading.set(true);
-    this.formationDraftsApi.listConcertRepertoire(choirId, concertId)
+    this.concertsApi.listConcertRepertoire(choirId, concertId)
       .subscribe({
         next: entries => {
           if (this.selectedChoirId() !== choirId
@@ -716,7 +720,7 @@ export class FormationsPage {
     this.concertsLoading.set(true);
     this.workflowError.set(null);
 
-    this.formationDraftsApi.listConcerts(choirId).subscribe({
+    this.concertsApi.listConcerts(choirId).subscribe({
       next: concerts => {
         if (this.selectedChoirId() !== choirId) {
           return;

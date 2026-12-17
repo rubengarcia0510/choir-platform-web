@@ -6,6 +6,7 @@ import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 import { ChoirsPort } from '../../choirs/application/ports/choirs.port';
+import { ConcertsPort } from '../../concerts/public';
 import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../../optimization/optimization-preferences.model';
 import { OptimizationPreferencesApiService } from '../../optimization/optimization-preferences-api.service';
 import { FormationsPage } from './formations.page';
@@ -152,14 +153,19 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
         {
           provide: FormationDraftsApiService,
           useValue: {
-            listConcerts: () => of([]),
-            listConcertRepertoire: () => of([]),
             listFormations: () => of([]),
             createFormation,
             getDraft,
             saveDraftPositions,
             lockPosition,
             unlockPosition
+          }
+        },
+        {
+          provide: ConcertsPort,
+          useValue: {
+            listConcerts: () => of([]),
+            listConcertRepertoire: () => of([])
           }
         },
         {
