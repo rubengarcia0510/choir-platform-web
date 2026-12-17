@@ -13,7 +13,7 @@ import { Singer } from '../../singers/singer.model';
 import {
   SingersRosterPort,
   SingersRosterState
-} from '../../singers/application/ports/singers-roster.port';
+} from '../../singers/public';
 import { FormationDraftsApiService } from '../../formations/formation-drafts-api.service';
 import { TransitionsApiService } from '../../transitions/transitions-api.service';
 

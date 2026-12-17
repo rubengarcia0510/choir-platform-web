@@ -1,7 +1,10 @@
 import { effect, inject, Injectable, Injector } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { SingersRosterPort, SingersRosterState } from './ports/singers-roster.port';
+import {
+  SingersRosterPort,
+  SingersRosterState
+} from '../application/ports/singers-roster.port';
 import { SingersStore } from '../singers.store';
 
 const EMPTY_ROSTER: SingersRosterState = {

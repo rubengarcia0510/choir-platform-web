@@ -191,13 +191,50 @@ requireCondition(
   'The public roster contract must expose an observable projection, not store state.'
 );
 
-const rosterService = source('singers/application/singers-roster.service.ts');
+for (const path of sourceFiles(join(appRoot, 'singers', 'application'))) {
+  if (path.endsWith('.spec.ts')) continue;
+  const content = readFileSync(path, 'utf8');
+  requireCondition(
+    !imports(content).some(specifier =>
+      /(?:^|\/)(?:state|infrastructure)(?:\/|$)|(?:^|\/)singers\.store(?:$|\/)/.test(specifier)
+    ),
+    `Singers application must not depend on state, infrastructure, or SingersStore: ${path}`
+  );
+}
+
+const rosterService = source('singers/state/singers-roster.service.ts');
 requireCondition(
   /extends SingersRosterPort/.test(rosterService)
     && /this\.store\.loadSingers\(choirId\)/.test(rosterService)
     && /this\.store\.refreshSingers\(choirId\)/.test(rosterService)
     && /map\(\(\{ id, displayName, voicePart, voiceSectionId \}\)/.test(rosterService),
-  'SingersRosterService must implement the public projection and roster commands.'
+  'The internal state adapter must implement the public projection and roster commands.'
+);
+
+const singersPublicApi = source('singers/public/index.ts');
+requireCondition(
+  /SingersRosterPort/.test(singersPublicApi)
+    && !/SingersRosterService|SingersStore|from\s+['"][^'"]*(?:\/state|\/infrastructure)/.test(singersPublicApi),
+  'The Singers public API must expose the roster contract without internal implementations.'
+);
+
+const formationsPagePath = 'pages/formations/formations.page.ts';
+const formationsPage = source(formationsPagePath);
+const formationsPageImports = imports(formationsPage);
+requireCondition(
+  formationsPageImports.includes('../../singers/public')
+    && /\bSingersRosterPort\b/.test(formationsPage)
+    && !formationsPageImports.some(specifier =>
+      /singers\/(?:application|state|infrastructure)(?:\/|$)|singers\.store|singers-roster\.service/.test(specifier)
+    )
+    && !/\bSingersStore\b|\bSingersRosterService\b/.test(formationsPage),
+  'Formations must consume Singers only through its public roster contract.'
+);
+
+requireCondition(
+  /provide:\s*SingersRosterPort,\s*useExisting:\s*SingersRosterService/.test(configuration)
+    && /inject\(SingersRosterPort\)/.test(formationsPage),
+  'Formations must depend on the replaceable roster port, not its configured implementation.'
 );
 
 for (const path of [

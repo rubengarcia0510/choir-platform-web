@@ -10,7 +10,7 @@ import { Singer } from '../singers/singer.model';
 import {
   SingersRosterPort,
   SingersRosterState
-} from '../singers/application/ports/singers-roster.port';
+} from '../singers/public';
 import { FormationDraftsApiService } from './formation-drafts-api.service';
 import { FormationDraft } from './formation-draft.model';
 import { OptimizationPreferencesApiService } from '../optimization/optimization-preferences-api.service';

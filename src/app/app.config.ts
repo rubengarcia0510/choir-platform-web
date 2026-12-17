@@ -23,7 +23,7 @@ import { ChoirVocalSectionsApiService } from './choirs/infrastructure/http/vocal
 import { SingersPort } from './singers/application/ports/singers.port';
 import { SingersApiService } from './singers/singers-api.service';
 import { SingersRosterPort } from './singers/application/ports/singers-roster.port';
-import { SingersRosterService } from './singers/application/singers-roster.service';
+import { SingersRosterService } from './singers/state/singers-roster.service';
 import { SingersStore } from './singers/singers.store';
 
 export const appConfig: ApplicationConfig = {

@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { Subject, throwError } from 'rxjs';
 
 import { Singer } from '../domain/singer.model';
-import { SingersPort } from './ports/singers.port';
-import { SingersRosterState } from './ports/singers-roster.port';
+import { SingersPort } from '../application/ports/singers.port';
+import { SingersRosterState } from '../application/ports/singers-roster.port';
 import { SingersRosterService } from './singers-roster.service';
 import { SingersStore } from '../singers.store';
 
