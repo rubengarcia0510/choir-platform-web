@@ -1,21 +1,16 @@
-export interface FormationSummary {
+export interface FormationDto {
   id: number;
   name: string;
   description: string | null;
 }
 
-export interface CreateFormationRequest {
-  name: string;
-  description?: string | null;
-}
-
-export interface CreateFormationResponse extends FormationSummary {
+export interface CreateFormationResultDto extends FormationDto {
   draftVersionId: number;
   versionNumber: number;
   status: string;
 }
 
-export interface FormationDraftPosition {
+export interface FormationDraftPositionDto {
   id: number;
   singerId: number;
   singerNameSnapshot: string | null;
@@ -29,7 +24,7 @@ export interface FormationDraftPosition {
   locked: boolean;
 }
 
-export interface FormationDraft {
+export interface FormationDraftDto {
   formationId: number;
   name: string;
   description: string | null;
@@ -38,10 +33,10 @@ export interface FormationDraft {
   status: string;
   notes: string | null;
   createdAt: string | null;
-  positions: FormationDraftPosition[];
+  positions: FormationDraftPositionDto[];
 }
 
-export interface SaveFormationDraftPositionsRequest {
+export interface SaveFormationPositionsDto {
   positions: Array<{
     singerId: number;
     positionLabel?: string | null;

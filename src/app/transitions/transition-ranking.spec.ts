@@ -7,7 +7,9 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { ChoirsPort } from '../choirs/application/ports/choirs.port';
 import { ConcertsPort } from '../concerts/public';
-import { FormationDraftsApiService } from '../formations/formation-drafts-api.service';
+import { FormationDraftsService } from '../formations/application/formation-drafts.service';
+import { FormationPositionsService } from '../formations/application/formation-positions.service';
+import { FormationPositionLocksService } from '../formations/application/formation-position-locks.service';
 import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../optimization/optimization-preferences.model';
 import { OptimizationPreferencesApiService } from '../optimization/optimization-preferences-api.service';
 import { SingersRosterPort } from '../singers/application/ports/singers-roster.port';
@@ -249,15 +251,20 @@ describe('CHOIR-116 - ranking y explicación de alternativas', () => {
           useValue: { listConcerts, listConcertRepertoire }
         },
         {
-          provide: FormationDraftsApiService,
+          provide: FormationDraftsService,
           useValue: {
             listFormations,
             createFormation,
-            getDraft,
-            saveDraftPositions,
-            lockPosition,
-            unlockPosition
+            getDraft
           }
+        },
+        {
+          provide: FormationPositionsService,
+          useValue: { saveDraftPositions }
+        },
+        {
+          provide: FormationPositionLocksService,
+          useValue: { lockPosition, unlockPosition }
         },
         {
           provide: TransitionsApiService,

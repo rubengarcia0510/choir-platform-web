@@ -9,13 +9,15 @@ import { ChoirsPort } from '../../choirs/application/ports/choirs.port';
 import { ConcertsPort } from '../../concerts/public';
 import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../../optimization/optimization-preferences.model';
 import { OptimizationPreferencesApiService } from '../../optimization/optimization-preferences-api.service';
+import { FormationDraftsService } from '../../formations/application/formation-drafts.service';
+import { FormationPositionsService } from '../../formations/application/formation-positions.service';
+import { FormationPositionLocksService } from '../../formations/application/formation-position-locks.service';
 import { FormationsPage } from './formations.page';
 import { Singer } from '../../singers/singer.model';
 import {
   SingersRosterPort,
   SingersRosterState
 } from '../../singers/public';
-import { FormationDraftsApiService } from '../../formations/formation-drafts-api.service';
 import { TransitionsApiService } from '../../transitions/transitions-api.service';
 
 describe('FormationsPage - editor de escenario CHOIR-21', () => {
@@ -151,15 +153,20 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
           useValue: { currentDirector }
         },
         {
-          provide: FormationDraftsApiService,
+          provide: FormationDraftsService,
           useValue: {
             listFormations: () => of([]),
             createFormation,
-            getDraft,
-            saveDraftPositions,
-            lockPosition,
-            unlockPosition
+            getDraft
           }
+        },
+        {
+          provide: FormationPositionsService,
+          useValue: { saveDraftPositions }
+        },
+        {
+          provide: FormationPositionLocksService,
+          useValue: { lockPosition, unlockPosition }
         },
         {
           provide: ConcertsPort,

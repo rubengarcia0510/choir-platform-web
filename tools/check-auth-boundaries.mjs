@@ -328,16 +328,16 @@ requireCondition(
   'Concerts public API must export only contracts and domain models.'
 );
 
-const formationDraftModel = source('formations/formation-draft.model.ts');
+const formationDraftModel = source('formations/domain/formation-draft.model.ts');
 requireCondition(
   !/export interface Concert(?:RepertoireEntry)?\b/.test(formationDraftModel),
   'Concert and repertoire domain models must be owned by Concerts, not Formations.'
 );
 
-const formationDraftsAdapter = source('formations/formation-drafts-api.service.ts');
+const formationDraftsAdapter = source('formations/infrastructure/http/formations-http.adapter.ts');
 requireCondition(
   !/\bConcert(?:RepertoireEntry)?\b|listConcerts|listConcertRepertoire/.test(formationDraftsAdapter),
-  'FormationDraftsApiService must not own concert or repertoire operations.'
+  'Formations HTTP adapter must not own concert or repertoire operations.'
 );
 
 requireCondition(
@@ -360,5 +360,64 @@ requireCondition(
   /path:\s*'conciertos'[\s\S]*?pages\/concerts\/concerts\.page/.test(concertsRoutes),
   'The existing concerts route must remain connected to its page.'
 );
+
+const formationsDomainRoot = join(appRoot, 'formations', 'domain');
+for (const path of sourceFiles(formationsDomainRoot)) {
+  const content = readFileSync(path, 'utf8');
+  requireCondition(
+    !/@angular\/|@angular\/common\/http|\bHttpClient\b|\bFormation\w*Dto\b/.test(content),
+    `Formations domain must not depend on frameworks, HTTP, or DTOs: ${path}`
+  );
+  requireCondition(
+    !imports(content).some(specifier =>
+      /(?:^|\/)(?:application|infrastructure)(?:\/|$)/.test(specifier)
+    ),
+    `Formations domain must not depend on application or infrastructure: ${path}`
+  );
+}
+
+for (const path of sourceFiles(join(appRoot, 'formations', 'application'))) {
+  if (path.endsWith('.spec.ts')) continue;
+  const content = readFileSync(path, 'utf8');
+  requireCondition(
+    !/@angular\/common\/http|\bHttpClient\b|\bFormationsHttpAdapter\b/.test(content)
+      && !imports(content).some(specifier =>
+        /(?:^|\/)infrastructure(?:\/|$)/.test(specifier)
+      ),
+    `Formations application must not depend on HTTP or infrastructure: ${path}`
+  );
+}
+
+for (const path of sourceFiles(join(appRoot, 'formations', 'infrastructure', 'http'))) {
+  if (path.endsWith('.spec.ts') || path.endsWith('.dto.ts') || path.endsWith('.mapper.ts')) {
+    continue;
+  }
+  const content = readFileSync(path, 'utf8');
+  requireCondition(
+    /implements[\s\S]*FormationDraftsPort[\s\S]*FormationPositionsPort[\s\S]*FormationPositionLocksPort/.test(content),
+    `Formations HTTP adapter must implement the draft, position, and lock ports: ${path}`
+  );
+}
+
+requireCondition(
+  !/@angular\/common\/http|\bHttpClient\b|FormationsHttpAdapter|ConcertsHttpAdapter|SingersApiService|SingersStore/.test(formationsPage)
+    && formationsPage.includes('../../concerts/public')
+    && formationsPage.includes('../../singers/public')
+    && /\binject\(FormationDraftsService\)/.test(formationsPage)
+    && /\binject\(FormationPositionsService\)/.test(formationsPage)
+    && /\binject\(FormationPositionLocksService\)/.test(formationsPage),
+  'FormationsPage must coordinate through application services and public feature contracts.'
+);
+
+for (const [port, adapter] of [
+  ['FormationDraftsPort', 'FormationsHttpAdapter'],
+  ['FormationPositionsPort', 'FormationsHttpAdapter'],
+  ['FormationPositionLocksPort', 'FormationsHttpAdapter']
+]) {
+  requireCondition(
+    new RegExp(`provide:\\s*${port},\\s*useExisting:\\s*${adapter}`).test(configuration),
+    `Missing HTTP adapter binding for ${port}.`
+  );
+}
 
 console.log('Authentication and feature boundaries are valid.');

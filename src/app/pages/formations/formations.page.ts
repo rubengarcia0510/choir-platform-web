@@ -17,16 +17,16 @@ import {
   SingersRosterPort,
   SingersRosterState
 } from '../../singers/public';
-import { FormationDraftsApiService } from '../../formations/formation-drafts-api.service';
+import { FormationDraftsService } from '../../formations/application/formation-drafts.service';
+import { FormationPositionsService } from '../../formations/application/formation-positions.service';
+import { FormationPositionLocksService } from '../../formations/application/formation-position-locks.service';
 import { FormationStageComponent } from '../../formations/formation-stage/formation-stage.component';
 import { TransitionRankingComponent } from '../../transitions/transition-ranking/transition-ranking.component';
 import { OptimizationPreferencesComponent } from '../../optimization/optimization-preferences/optimization-preferences.component';
 import { FormationStageSinger } from '../../formations/formation-stage.model';
 import { mapFormationStageSingers } from '../../formations/formation-stage.mapper';
-import {
-  FormationDraft,
-  FormationSummary
-} from '../../formations/formation-draft.model';
+import { FormationDraft } from '../../formations/domain/formation-draft.model';
+import { Formation } from '../../formations/domain/formation.model';
 import { TransitionsApiService } from '../../transitions/transitions-api.service';
 import { TransitionSummary, TransitionVersion, TransitionAlternativeRankingResult } from '../../transitions/transition.model';
 
@@ -65,13 +65,15 @@ export class FormationsPage {
   readonly auth = inject(AuthService);
   private readonly choirsApi = inject(ChoirsPort);
   private readonly concertsApi = inject(ConcertsPort);
-  private readonly formationDraftsApi = inject(FormationDraftsApiService);
+  private readonly formationDrafts = inject(FormationDraftsService);
+  private readonly formationPositions = inject(FormationPositionsService);
+  private readonly formationPositionLocks = inject(FormationPositionLocksService);
   private readonly transitionsApi = inject(TransitionsApiService);
   private readonly singersRoster = inject(SingersRosterPort);
 
   readonly concerts = signal<Concert[]>([]);
   readonly repertoire = signal<ConcertRepertoireEntry[]>([]);
-  readonly formations = signal<FormationSummary[]>([]);
+  readonly formations = signal<Formation[]>([]);
   readonly selectedConcertId = signal<number | null>(null);
   readonly selectedRepertoireItemId = signal<number | null>(null);
   readonly selectedFormationId = signal<number | null>(null);
@@ -212,11 +214,11 @@ export class FormationsPage {
     this.positionLockError.set(null);
 
     const operation = locked
-      ? this.formationDraftsApi.lockPosition(
+      ? this.formationPositionLocks.lockPosition(
         choirId, concertId, repertoireItemId,
         formationId, draft.draftVersionId, positionId
       )
-      : this.formationDraftsApi.unlockPosition(
+      : this.formationPositionLocks.unlockPosition(
         choirId, concertId, repertoireItemId,
         formationId, draft.draftVersionId, positionId
       );
@@ -446,7 +448,7 @@ export class FormationsPage {
     }
 
     this.formationsLoading.set(true);
-    this.formationDraftsApi.listFormations(
+    this.formationDrafts.listFormations(
       choirId, concertId, repertoireItemId
     ).subscribe({
       next: formations => {
@@ -548,7 +550,7 @@ export class FormationsPage {
     this.createFormationError.set(null);
     this.workflowError.set(null);
 
-    this.formationDraftsApi.createFormation(
+    this.formationDrafts.createFormation(
       choirId,
       concertId,
       repertoireItemId,
@@ -626,7 +628,7 @@ export class FormationsPage {
     this.saveError.set(null);
     this.saveSuccess.set(false);
 
-    this.formationDraftsApi.saveDraftPositions(
+    this.formationPositions.saveDraftPositions(
       choirId,
       concertId,
       repertoireItemId,
@@ -821,7 +823,7 @@ export class FormationsPage {
   ): void {
     this.draftLoading.set(true);
 
-    this.formationDraftsApi.getDraft(
+    this.formationDrafts.getDraft(
       choirId, concertId, repertoireItemId, formationId
     ).subscribe({
       next: draft => {

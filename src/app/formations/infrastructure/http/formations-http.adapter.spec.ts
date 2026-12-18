@@ -5,10 +5,12 @@ import {
 } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 
-import { FormationDraftsApiService } from './formation-drafts-api.service';
+import { CreateFormationResult, Formation } from '../../domain/formation.model';
+import { FormationDraft } from '../../domain/formation-draft.model';
+import { FormationsHttpAdapter } from './formations-http.adapter';
 
-describe('FormationDraftsApiService', () => {
-  let service: FormationDraftsApiService;
+describe('FormationsHttpAdapter', () => {
+  let service: FormationsHttpAdapter;
   let http: HttpTestingController;
 
   beforeEach(() => {
@@ -19,7 +21,7 @@ describe('FormationDraftsApiService', () => {
       ]
     });
 
-    service = TestBed.inject(FormationDraftsApiService);
+    service = TestBed.inject(FormationsHttpAdapter);
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -28,14 +30,27 @@ describe('FormationDraftsApiService', () => {
   });
 
   it('lista formaciones de una inclusión concreta del repertorio', () => {
-    service.listFormations(10, 20, 30).subscribe();
+    let result: Formation[] | undefined;
+    service.listFormations(10, 20, 30).subscribe(formations => {
+      result = formations;
+    });
 
     const request = http.expectOne(
       '/api/choirs/10/concerts/20/repertoire/30/formations'
     );
 
     expect(request.request.method).toBe('GET');
-    request.flush([]);
+    expect(request.request.withCredentials).toBe(true);
+    request.flush([{
+      id: 40,
+      name: 'Distribución inicial',
+      description: null
+    }]);
+    expect(result).toEqual([{
+      id: 40,
+      name: 'Distribución inicial',
+      description: null
+    }]);
   });
 
   it('crea una formación dentro de la inclusión seleccionada', () => {
@@ -44,13 +59,17 @@ describe('FormationDraftsApiService', () => {
       description: 'Borrador de prueba'
     };
 
-    service.createFormation(10, 20, 30, body).subscribe();
+    let result: CreateFormationResult | undefined;
+    service.createFormation(10, 20, 30, body).subscribe(formation => {
+      result = formation;
+    });
 
     const request = http.expectOne(
       '/api/choirs/10/concerts/20/repertoire/30/formations'
     );
 
     expect(request.request.method).toBe('POST');
+    expect(request.request.withCredentials).toBe(true);
     expect(request.request.body).toEqual(body);
 
     request.flush({
@@ -61,10 +80,21 @@ describe('FormationDraftsApiService', () => {
       versionNumber: 1,
       status: 'DRAFT'
     });
+    expect(result).toEqual({
+      id: 40,
+      name: body.name,
+      description: body.description,
+      draftVersionId: 50,
+      versionNumber: 1,
+      status: 'DRAFT'
+    });
   });
 
   it('carga el borrador de la formación', () => {
-    service.getDraft(10, 20, 30, 40).subscribe();
+    let result: FormationDraft | undefined;
+    service.getDraft(10, 20, 30, 40).subscribe(draft => {
+      result = draft;
+    });
 
     const request = http.expectOne(
       '/api/choirs/10/concerts/20/repertoire/30/formations/40/draft'
@@ -82,8 +112,33 @@ describe('FormationDraftsApiService', () => {
       status: 'DRAFT',
       notes: null,
       createdAt: null,
-      positions: []
+      positions: [{
+        id: 60,
+        singerId: 7,
+        singerNameSnapshot: 'Ana',
+        voicePartSnapshot: 'Soprano',
+        voiceSectionIdSnapshot: 2,
+        voiceSectionNameSnapshot: 'Sopranos',
+        divisionNumberSnapshot: 1,
+        positionLabel: 'Centro',
+        x: 25,
+        y: 60,
+        locked: true
+      }]
     });
+    expect(result?.positions).toEqual([{
+      id: 60,
+      singerId: 7,
+      singerNameSnapshot: 'Ana',
+      voicePartSnapshot: 'Soprano',
+      voiceSectionIdSnapshot: 2,
+      voiceSectionNameSnapshot: 'Sopranos',
+      divisionNumberSnapshot: 1,
+      positionLabel: 'Centro',
+      x: 25,
+      y: 60,
+      locked: true
+    }]);
   });
 
   it('guarda las posiciones usando el identificador de versión', () => {
@@ -98,9 +153,12 @@ describe('FormationDraftsApiService', () => {
       ]
     };
 
+    let result: FormationDraft | undefined;
     service.saveDraftPositions(
       10, 20, 30, 40, 50, body
-    ).subscribe();
+    ).subscribe(draft => {
+      result = draft;
+    });
 
     const request = http.expectOne(
       '/api/choirs/10/concerts/20/repertoire/30/formations/40/versions/50/positions'
@@ -134,6 +192,19 @@ describe('FormationDraftsApiService', () => {
           locked: false
         }
       ]
+    });
+    expect(result?.positions[0]).toEqual({
+      id: 60,
+      singerId: 7,
+      singerNameSnapshot: 'Ana',
+      voicePartSnapshot: 'Soprano',
+      voiceSectionIdSnapshot: null,
+      voiceSectionNameSnapshot: null,
+      divisionNumberSnapshot: null,
+      positionLabel: 'Centro',
+      x: 25,
+      y: 60,
+      locked: false
     });
   });
 
