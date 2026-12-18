@@ -6,9 +6,9 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { ChoirsPort } from '../choirs/application/ports/choirs.port';
 import { ConcertsPort } from '../concerts/public';
-import { FormationDraftsService } from '../formations/application/formation-drafts.service';
-import { FormationPositionsService } from '../formations/application/formation-positions.service';
-import { FormationPositionLocksService } from '../formations/application/formation-position-locks.service';
+import { FormationDraftsPort } from '../formations/application/ports/formation-drafts.port';
+import { FormationPositionsPort } from '../formations/application/ports/formation-positions.port';
+import { FormationPositionLocksPort } from '../formations/application/ports/formation-position-locks.port';
 import { SingersRosterPort } from '../singers/application/ports/singers-roster.port';
 import { FormationsPage } from '../pages/formations/formations.page';
 import { TransitionsApiService } from './transitions-api.service';
@@ -193,7 +193,7 @@ describe('CHOIR-116 - flujo de selección de transiciones', () => {
           useValue: { listConcerts, listConcertRepertoire }
         },
         {
-          provide: FormationDraftsService,
+          provide: FormationDraftsPort,
           useValue: {
             listFormations,
             createFormation,
@@ -201,11 +201,11 @@ describe('CHOIR-116 - flujo de selección de transiciones', () => {
           }
         },
         {
-          provide: FormationPositionsService,
+          provide: FormationPositionsPort,
           useValue: { saveDraftPositions }
         },
         {
-          provide: FormationPositionLocksService,
+          provide: FormationPositionLocksPort,
           useValue: { lockPosition, unlockPosition }
         },
         {

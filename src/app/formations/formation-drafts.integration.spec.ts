@@ -6,9 +6,9 @@ import { vi } from 'vitest';
 import { AuthService } from '../auth/auth.service';
 import { ChoirsPort } from '../choirs/application/ports/choirs.port';
 import { ConcertsPort } from '../concerts/public';
-import { FormationDraftsService } from './application/formation-drafts.service';
-import { FormationPositionsService } from './application/formation-positions.service';
-import { FormationPositionLocksService } from './application/formation-position-locks.service';
+import { FormationDraftsPort } from './application/ports/formation-drafts.port';
+import { FormationPositionsPort } from './application/ports/formation-positions.port';
+import { FormationPositionLocksPort } from './application/ports/formation-position-locks.port';
 import { FormationsPage } from '../pages/formations/formations.page';
 import { Singer } from '../singers/singer.model';
 import {
@@ -134,7 +134,7 @@ describe('FormationsPage - integración de borradores CHOIR-21', () => {
           }
         },
         {
-          provide: FormationDraftsService,
+          provide: FormationDraftsPort,
           useValue: {
             listFormations,
             createFormation,
@@ -142,11 +142,11 @@ describe('FormationsPage - integración de borradores CHOIR-21', () => {
           }
         },
         {
-          provide: FormationPositionsService,
+          provide: FormationPositionsPort,
           useValue: { saveDraftPositions }
         },
         {
-          provide: FormationPositionLocksService,
+          provide: FormationPositionLocksPort,
           useValue: { lockPosition, unlockPosition }
         },
         {

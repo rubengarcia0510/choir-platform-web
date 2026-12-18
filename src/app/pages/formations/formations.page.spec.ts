@@ -9,9 +9,9 @@ import { ChoirsPort } from '../../choirs/application/ports/choirs.port';
 import { ConcertsPort } from '../../concerts/public';
 import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../../optimization/optimization-preferences.model';
 import { OptimizationPreferencesApiService } from '../../optimization/optimization-preferences-api.service';
-import { FormationDraftsService } from '../../formations/application/formation-drafts.service';
-import { FormationPositionsService } from '../../formations/application/formation-positions.service';
-import { FormationPositionLocksService } from '../../formations/application/formation-position-locks.service';
+import { FormationDraftsPort } from '../../formations/application/ports/formation-drafts.port';
+import { FormationPositionsPort } from '../../formations/application/ports/formation-positions.port';
+import { FormationPositionLocksPort } from '../../formations/application/ports/formation-position-locks.port';
 import { FormationsPage } from './formations.page';
 import { Singer } from '../../singers/singer.model';
 import {
@@ -153,7 +153,7 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
           useValue: { currentDirector }
         },
         {
-          provide: FormationDraftsService,
+          provide: FormationDraftsPort,
           useValue: {
             listFormations: () => of([]),
             createFormation,
@@ -161,11 +161,11 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
           }
         },
         {
-          provide: FormationPositionsService,
+          provide: FormationPositionsPort,
           useValue: { saveDraftPositions }
         },
         {
-          provide: FormationPositionLocksService,
+          provide: FormationPositionLocksPort,
           useValue: { lockPosition, unlockPosition }
         },
         {
@@ -360,6 +360,7 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
     component.updateCreateFormationName({ target: { value: '   ' } } as unknown as Event);
     component.createFormation({ preventDefault: vi.fn() } as unknown as Event);
     expect(component.createFormationError()).toBe('El nombre de la formación no puede estar vacío.');
+    expect(createFormation).not.toHaveBeenCalled();
 
     createFormation.mockReturnValue(throwError(() => error));
     component.updateCreateFormationName({ target: { value: 'Nueva formación' } } as unknown as Event);

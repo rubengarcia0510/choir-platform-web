@@ -17,9 +17,14 @@ import {
   SingersRosterPort,
   SingersRosterState
 } from '../../singers/public';
-import { FormationDraftsService } from '../../formations/application/formation-drafts.service';
-import { FormationPositionsService } from '../../formations/application/formation-positions.service';
-import { FormationPositionLocksService } from '../../formations/application/formation-position-locks.service';
+import { ChangeFormationPositionLockUseCase } from '../../formations/application/change-formation-position-lock.use-case';
+import {
+  CreateFormationUseCase,
+  FormationNameRequiredError
+} from '../../formations/application/create-formation.use-case';
+import { FormationDraftsPort } from '../../formations/application/ports/formation-drafts.port';
+import { FormationPositionLocksPort } from '../../formations/application/ports/formation-position-locks.port';
+import { FormationPositionsPort } from '../../formations/application/ports/formation-positions.port';
 import { FormationStageComponent } from '../../formations/formation-stage/formation-stage.component';
 import { TransitionRankingComponent } from '../../transitions/transition-ranking/transition-ranking.component';
 import { OptimizationPreferencesComponent } from '../../optimization/optimization-preferences/optimization-preferences.component';
@@ -65,9 +70,10 @@ export class FormationsPage {
   readonly auth = inject(AuthService);
   private readonly choirsApi = inject(ChoirsPort);
   private readonly concertsApi = inject(ConcertsPort);
-  private readonly formationDrafts = inject(FormationDraftsService);
-  private readonly formationPositions = inject(FormationPositionsService);
-  private readonly formationPositionLocks = inject(FormationPositionLocksService);
+  private readonly formationDrafts = inject(FormationDraftsPort);
+  private readonly createFormationUseCase = inject(CreateFormationUseCase);
+  private readonly formationPositions = inject(FormationPositionsPort);
+  private readonly changePositionLock = inject(ChangeFormationPositionLockUseCase);
   private readonly transitionsApi = inject(TransitionsApiService);
   private readonly singersRoster = inject(SingersRosterPort);
 
@@ -200,9 +206,17 @@ export class FormationsPage {
       return;
     }
 
-    const position = draft.positions.find(candidate =>
-      candidate.id === positionId && candidate.singerId === person.id);
-    if (!position || position.locked === locked) {
+    const operation = this.changePositionLock.execute({
+      choirId,
+      concertId,
+      repertoireItemId,
+      formationId,
+      draft,
+      singerId: person.id,
+      positionId,
+      locked
+    });
+    if (operation === null) {
       return;
     }
 
@@ -212,16 +226,6 @@ export class FormationsPage {
       [positionId]: operationId
     }));
     this.positionLockError.set(null);
-
-    const operation = locked
-      ? this.formationPositionLocks.lockPosition(
-        choirId, concertId, repertoireItemId,
-        formationId, draft.draftVersionId, positionId
-      )
-      : this.formationPositionLocks.unlockPosition(
-        choirId, concertId, repertoireItemId,
-        formationId, draft.draftVersionId, positionId
-      );
 
     operation.pipe(
       finalize(() => this.clearPendingPositionLock(positionId, operationId))
@@ -538,23 +542,19 @@ export class FormationsPage {
       return;
     }
 
-    const name = this.createFormationName().trim();
-    if (!name) {
-      this.createFormationError.set('El nombre de la formación no puede estar vacío.');
-      return;
-    }
-
-    const description = this.createFormationDescription().trim() || null;
-
     this.creatingFormation.set(true);
     this.createFormationError.set(null);
+    const previousWorkflowError = this.workflowError();
     this.workflowError.set(null);
 
-    this.formationDrafts.createFormation(
+    this.createFormationUseCase.execute(
       choirId,
       concertId,
       repertoireItemId,
-      { name, description }
+      {
+        name: this.createFormationName(),
+        description: this.createFormationDescription()
+      }
     ).subscribe({
       next: createdFormation => {
         if (this.selectedChoirId() !== choirId
@@ -595,6 +595,12 @@ export class FormationsPage {
         }
 
         this.creatingFormation.set(false);
+        if (error instanceof FormationNameRequiredError) {
+          this.workflowError.set(previousWorkflowError);
+          this.createFormationError.set('El nombre de la formación no puede estar vacío.');
+          return;
+        }
+
         const message = httpStatus(error) === 400
           ? 'No se pudo crear la formación. Revisá el nombre y el contenido del borrador.'
           : 'No se pudo crear la formación. Intentá nuevamente.';

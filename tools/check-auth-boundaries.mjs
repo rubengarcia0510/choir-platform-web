@@ -403,10 +403,13 @@ requireCondition(
   !/@angular\/common\/http|\bHttpClient\b|FormationsHttpAdapter|ConcertsHttpAdapter|SingersApiService|SingersStore/.test(formationsPage)
     && formationsPage.includes('../../concerts/public')
     && formationsPage.includes('../../singers/public')
-    && /\binject\(FormationDraftsService\)/.test(formationsPage)
-    && /\binject\(FormationPositionsService\)/.test(formationsPage)
-    && /\binject\(FormationPositionLocksService\)/.test(formationsPage),
-  'FormationsPage must coordinate through application services and public feature contracts.'
+    && /\binject\(FormationDraftsPort\)/.test(formationsPage)
+    && /\binject\(FormationPositionsPort\)/.test(formationsPage)
+    && /\binject\(CreateFormationUseCase\)/.test(formationsPage)
+    && /\binject\(ChangeFormationPositionLockUseCase\)/.test(formationsPage)
+    && !/\bFormationDraftsService\b|\bFormationPositionsService\b|\bFormationPositionLocksService\b/.test(formationsPage)
+    && !/createFormationName\(\)\.trim\(\)|draft\.positions\.find/.test(formationsPage),
+  'FormationsPage must keep presentation coordination while delegating formation rules to use cases.'
 );
 
 for (const [port, adapter] of [
