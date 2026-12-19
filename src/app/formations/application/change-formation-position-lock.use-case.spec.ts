@@ -3,6 +3,7 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 
 import { FormationDraft } from '../domain/formation-draft.model';
+import { FormationDraftMismatchError } from './formation-draft-mismatch.error';
 import { FormationPositionLocksPort } from './ports/formation-position-locks.port';
 import { ChangeFormationPositionLockUseCase } from './change-formation-position-lock.use-case';
 
@@ -92,6 +93,28 @@ describe('ChangeFormationPositionLockUseCase', () => {
 
     expect(unlockPosition).toHaveBeenCalledWith(10, 20, 30, 40, 50, 60);
     expect(lockPosition).not.toHaveBeenCalled();
+  });
+
+  it('rechaza un borrador de otra formación sin invocar el puerto', () => {
+    const useCase = TestBed.inject(ChangeFormationPositionLockUseCase);
+    let receivedError: unknown;
+
+    useCase
+      .execute({
+        choirId: 10,
+        concertId: 20,
+        repertoireItemId: 30,
+        formationId: 41,
+        draft,
+        singerId: 7,
+        positionId: 60,
+        locked: true,
+      })
+      ?.subscribe({ error: (error: unknown) => receivedError = error });
+
+    expect(receivedError).toBeInstanceOf(FormationDraftMismatchError);
+    expect(lockPosition).not.toHaveBeenCalled();
+    expect(unlockPosition).not.toHaveBeenCalled();
   });
 
   it('no envía mutaciones para una posición ajena o ya en el estado solicitado', () => {

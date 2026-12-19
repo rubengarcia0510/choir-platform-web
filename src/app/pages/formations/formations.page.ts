@@ -22,9 +22,9 @@ import {
   CreateFormationUseCase,
   FormationNameRequiredError
 } from '../../formations/application/create-formation.use-case';
+import { SaveFormationPositionsUseCase } from '../../formations/application/save-formation-positions.use-case';
 import { FormationDraftsPort } from '../../formations/application/ports/formation-drafts.port';
 import { FormationPositionLocksPort } from '../../formations/application/ports/formation-position-locks.port';
-import { FormationPositionsPort } from '../../formations/application/ports/formation-positions.port';
 import { FormationStageComponent } from '../../formations/formation-stage/formation-stage.component';
 import { TransitionRankingComponent } from '../../transitions/transition-ranking/transition-ranking.component';
 import { OptimizationPreferencesComponent } from '../../optimization/optimization-preferences/optimization-preferences.component';
@@ -72,7 +72,7 @@ export class FormationsPage {
   private readonly concertsApi = inject(ConcertsPort);
   private readonly formationDrafts = inject(FormationDraftsPort);
   private readonly createFormationUseCase = inject(CreateFormationUseCase);
-  private readonly formationPositions = inject(FormationPositionsPort);
+  private readonly saveFormationPositions = inject(SaveFormationPositionsUseCase);
   private readonly changePositionLock = inject(ChangeFormationPositionLockUseCase);
   private readonly transitionsApi = inject(TransitionsApiService);
   private readonly singersRoster = inject(SingersRosterPort);
@@ -634,14 +634,14 @@ export class FormationsPage {
     this.saveError.set(null);
     this.saveSuccess.set(false);
 
-    this.formationPositions.saveDraftPositions(
+    this.saveFormationPositions.execute({
       choirId,
       concertId,
       repertoireItemId,
       formationId,
-      draft.draftVersionId,
-      request
-    ).subscribe({
+      draft,
+      positions: request.positions
+    }).subscribe({
       next: savedDraft => {
         if (this.selectedChoirId() !== choirId
           || this.selectedConcertId() !== concertId

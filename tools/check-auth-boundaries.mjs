@@ -404,9 +404,10 @@ requireCondition(
     && formationsPage.includes('../../concerts/public')
     && formationsPage.includes('../../singers/public')
     && /\binject\(FormationDraftsPort\)/.test(formationsPage)
-    && /\binject\(FormationPositionsPort\)/.test(formationsPage)
     && /\binject\(CreateFormationUseCase\)/.test(formationsPage)
+    && /\binject\(SaveFormationPositionsUseCase\)/.test(formationsPage)
     && /\binject\(ChangeFormationPositionLockUseCase\)/.test(formationsPage)
+    && !/\binject\(FormationPositionsPort\)/.test(formationsPage)
     && !/\bFormationDraftsService\b|\bFormationPositionsService\b|\bFormationPositionLocksService\b/.test(formationsPage)
     && !/createFormationName\(\)\.trim\(\)|draft\.positions\.find/.test(formationsPage),
   'FormationsPage must keep presentation coordination while delegating formation rules to use cases.'

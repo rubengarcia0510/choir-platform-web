@@ -1,7 +1,8 @@
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, throwError } from 'rxjs';
 
 import { FormationDraft } from '../domain/formation-draft.model';
+import { FormationDraftMismatchError } from './formation-draft-mismatch.error';
 import { FormationPositionLocksPort } from './ports/formation-position-locks.port';
 
 export interface ChangeFormationPositionLockCommand {
@@ -20,6 +21,10 @@ export class ChangeFormationPositionLockUseCase {
   private readonly positionLocks = inject(FormationPositionLocksPort);
 
   execute(command: ChangeFormationPositionLockCommand): Observable<void> | null {
+    if (command.draft.formationId !== command.formationId) {
+      return throwError(() => new FormationDraftMismatchError());
+    }
+
     const position = command.draft.positions.find(
       (candidate) => candidate.id === command.positionId && candidate.singerId === command.singerId,
     );
