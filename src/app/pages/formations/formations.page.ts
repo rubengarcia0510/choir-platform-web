@@ -17,16 +17,21 @@ import {
   SingersRosterPort,
   SingersRosterState
 } from '../../singers/public';
-import { FormationDraftsApiService } from '../../formations/formation-drafts-api.service';
+import { ChangeFormationPositionLockUseCase } from '../../formations/application/change-formation-position-lock.use-case';
+import {
+  CreateFormationUseCase,
+  FormationNameRequiredError
+} from '../../formations/application/create-formation.use-case';
+import { SaveFormationPositionsUseCase } from '../../formations/application/save-formation-positions.use-case';
+import { FormationDraftsPort } from '../../formations/application/ports/formation-drafts.port';
+import { FormationPositionLocksPort } from '../../formations/application/ports/formation-position-locks.port';
 import { FormationStageComponent } from '../../formations/formation-stage/formation-stage.component';
 import { TransitionRankingComponent } from '../../transitions/transition-ranking/transition-ranking.component';
 import { OptimizationPreferencesComponent } from '../../optimization/optimization-preferences/optimization-preferences.component';
 import { FormationStageSinger } from '../../formations/formation-stage.model';
 import { mapFormationStageSingers } from '../../formations/formation-stage.mapper';
-import {
-  FormationDraft,
-  FormationSummary
-} from '../../formations/formation-draft.model';
+import { FormationDraft } from '../../formations/domain/formation-draft.model';
+import { Formation } from '../../formations/domain/formation.model';
 import { TransitionsApiService } from '../../transitions/transitions-api.service';
 import { TransitionSummary, TransitionVersion, TransitionAlternativeRankingResult } from '../../transitions/transition.model';
 
@@ -65,13 +70,16 @@ export class FormationsPage {
   readonly auth = inject(AuthService);
   private readonly choirsApi = inject(ChoirsPort);
   private readonly concertsApi = inject(ConcertsPort);
-  private readonly formationDraftsApi = inject(FormationDraftsApiService);
+  private readonly formationDrafts = inject(FormationDraftsPort);
+  private readonly createFormationUseCase = inject(CreateFormationUseCase);
+  private readonly saveFormationPositions = inject(SaveFormationPositionsUseCase);
+  private readonly changePositionLock = inject(ChangeFormationPositionLockUseCase);
   private readonly transitionsApi = inject(TransitionsApiService);
   private readonly singersRoster = inject(SingersRosterPort);
 
   readonly concerts = signal<Concert[]>([]);
   readonly repertoire = signal<ConcertRepertoireEntry[]>([]);
-  readonly formations = signal<FormationSummary[]>([]);
+  readonly formations = signal<Formation[]>([]);
   readonly selectedConcertId = signal<number | null>(null);
   readonly selectedRepertoireItemId = signal<number | null>(null);
   readonly selectedFormationId = signal<number | null>(null);
@@ -198,9 +206,17 @@ export class FormationsPage {
       return;
     }
 
-    const position = draft.positions.find(candidate =>
-      candidate.id === positionId && candidate.singerId === person.id);
-    if (!position || position.locked === locked) {
+    const operation = this.changePositionLock.execute({
+      choirId,
+      concertId,
+      repertoireItemId,
+      formationId,
+      draft,
+      singerId: person.id,
+      positionId,
+      locked
+    });
+    if (operation === null) {
       return;
     }
 
@@ -210,16 +226,6 @@ export class FormationsPage {
       [positionId]: operationId
     }));
     this.positionLockError.set(null);
-
-    const operation = locked
-      ? this.formationDraftsApi.lockPosition(
-        choirId, concertId, repertoireItemId,
-        formationId, draft.draftVersionId, positionId
-      )
-      : this.formationDraftsApi.unlockPosition(
-        choirId, concertId, repertoireItemId,
-        formationId, draft.draftVersionId, positionId
-      );
 
     operation.pipe(
       finalize(() => this.clearPendingPositionLock(positionId, operationId))
@@ -446,7 +452,7 @@ export class FormationsPage {
     }
 
     this.formationsLoading.set(true);
-    this.formationDraftsApi.listFormations(
+    this.formationDrafts.listFormations(
       choirId, concertId, repertoireItemId
     ).subscribe({
       next: formations => {
@@ -536,23 +542,19 @@ export class FormationsPage {
       return;
     }
 
-    const name = this.createFormationName().trim();
-    if (!name) {
-      this.createFormationError.set('El nombre de la formación no puede estar vacío.');
-      return;
-    }
-
-    const description = this.createFormationDescription().trim() || null;
-
     this.creatingFormation.set(true);
     this.createFormationError.set(null);
+    const previousWorkflowError = this.workflowError();
     this.workflowError.set(null);
 
-    this.formationDraftsApi.createFormation(
+    this.createFormationUseCase.execute(
       choirId,
       concertId,
       repertoireItemId,
-      { name, description }
+      {
+        name: this.createFormationName(),
+        description: this.createFormationDescription()
+      }
     ).subscribe({
       next: createdFormation => {
         if (this.selectedChoirId() !== choirId
@@ -593,6 +595,12 @@ export class FormationsPage {
         }
 
         this.creatingFormation.set(false);
+        if (error instanceof FormationNameRequiredError) {
+          this.workflowError.set(previousWorkflowError);
+          this.createFormationError.set('El nombre de la formación no puede estar vacío.');
+          return;
+        }
+
         const message = httpStatus(error) === 400
           ? 'No se pudo crear la formación. Revisá el nombre y el contenido del borrador.'
           : 'No se pudo crear la formación. Intentá nuevamente.';
@@ -626,14 +634,14 @@ export class FormationsPage {
     this.saveError.set(null);
     this.saveSuccess.set(false);
 
-    this.formationDraftsApi.saveDraftPositions(
+    this.saveFormationPositions.execute({
       choirId,
       concertId,
       repertoireItemId,
       formationId,
-      draft.draftVersionId,
-      request
-    ).subscribe({
+      draft,
+      positions: request.positions
+    }).subscribe({
       next: savedDraft => {
         if (this.selectedChoirId() !== choirId
           || this.selectedConcertId() !== concertId
@@ -821,7 +829,7 @@ export class FormationsPage {
   ): void {
     this.draftLoading.set(true);
 
-    this.formationDraftsApi.getDraft(
+    this.formationDrafts.getDraft(
       choirId, concertId, repertoireItemId, formationId
     ).subscribe({
       next: draft => {

@@ -6,14 +6,16 @@ import { vi } from 'vitest';
 import { AuthService } from '../auth/auth.service';
 import { ChoirsPort } from '../choirs/application/ports/choirs.port';
 import { ConcertsPort } from '../concerts/public';
+import { FormationDraftsPort } from './application/ports/formation-drafts.port';
+import { FormationPositionsPort } from './application/ports/formation-positions.port';
+import { FormationPositionLocksPort } from './application/ports/formation-position-locks.port';
 import { FormationsPage } from '../pages/formations/formations.page';
 import { Singer } from '../singers/singer.model';
 import {
   SingersRosterPort,
   SingersRosterState
 } from '../singers/public';
-import { FormationDraftsApiService } from './formation-drafts-api.service';
-import { FormationDraft } from './formation-draft.model';
+import { FormationDraft } from './domain/formation-draft.model';
 import { OptimizationPreferencesApiService } from '../optimization/optimization-preferences-api.service';
 import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../optimization/optimization-preferences.model';
 
@@ -132,15 +134,20 @@ describe('FormationsPage - integración de borradores CHOIR-21', () => {
           }
         },
         {
-          provide: FormationDraftsApiService,
+          provide: FormationDraftsPort,
           useValue: {
             listFormations,
             createFormation,
-            getDraft,
-            saveDraftPositions,
-            lockPosition,
-            unlockPosition
+            getDraft
           }
+        },
+        {
+          provide: FormationPositionsPort,
+          useValue: { saveDraftPositions }
+        },
+        {
+          provide: FormationPositionLocksPort,
+          useValue: { lockPosition, unlockPosition }
         },
         {
           provide: ConcertsPort,

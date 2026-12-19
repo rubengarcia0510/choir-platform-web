@@ -1,4 +1,4 @@
-import { FormationDraftPosition } from './formation-draft.model';
+import { FormationDraftPosition } from './domain/formation-draft-position.model';
 import { FormationStageSinger } from './formation-stage.model';
 import { FormationRosterSinger } from '../singers/public';
 
