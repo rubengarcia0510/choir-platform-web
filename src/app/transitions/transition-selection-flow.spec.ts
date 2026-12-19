@@ -6,7 +6,9 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { ChoirsPort } from '../choirs/application/ports/choirs.port';
 import { ConcertsPort } from '../concerts/public';
-import { FormationDraftsApiService } from '../formations/formation-drafts-api.service';
+import { FormationDraftsPort } from '../formations/application/ports/formation-drafts.port';
+import { FormationPositionsPort } from '../formations/application/ports/formation-positions.port';
+import { FormationPositionLocksPort } from '../formations/application/ports/formation-position-locks.port';
 import { SingersRosterPort } from '../singers/application/ports/singers-roster.port';
 import { FormationsPage } from '../pages/formations/formations.page';
 import { TransitionsApiService } from './transitions-api.service';
@@ -191,15 +193,20 @@ describe('CHOIR-116 - flujo de selección de transiciones', () => {
           useValue: { listConcerts, listConcertRepertoire }
         },
         {
-          provide: FormationDraftsApiService,
+          provide: FormationDraftsPort,
           useValue: {
             listFormations,
             createFormation,
-            getDraft,
-            saveDraftPositions,
-            lockPosition,
-            unlockPosition
+            getDraft
           }
+        },
+        {
+          provide: FormationPositionsPort,
+          useValue: { saveDraftPositions }
+        },
+        {
+          provide: FormationPositionLocksPort,
+          useValue: { lockPosition, unlockPosition }
         },
         {
           provide: TransitionsApiService,

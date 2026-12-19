@@ -1,41 +1,62 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { inject, Injectable } from '@angular/core';
+import { map, Observable } from 'rxjs';
 
 import {
-  CreateFormationRequest,
-  CreateFormationResponse,
-  FormationDraft,
-  FormationSummary,
-  SaveFormationDraftPositionsRequest
-} from './formation-draft.model';
+  CreateFormationCommand,
+  FormationDraftsPort
+} from '../../application/ports/formation-drafts.port';
+import { FormationPositionsPort } from '../../application/ports/formation-positions.port';
+import { FormationPositionLocksPort } from '../../application/ports/formation-position-locks.port';
+import {
+  CreateFormationResult,
+  Formation
+} from '../../domain/formation.model';
+import { FormationDraft } from '../../domain/formation-draft.model';
+import {
+  SaveFormationPositionsCommand
+} from '../../application/ports/formation-positions.port';
+import {
+  CreateFormationResultDto,
+  FormationDraftDto,
+  FormationDto,
+  SaveFormationPositionsDto
+} from './formations.dto';
+import {
+  toCreateFormationResult,
+  toFormation,
+  toFormationDraft
+} from './formations.mapper';
 
 @Injectable({ providedIn: 'root' })
-export class FormationDraftsApiService {
+export class FormationsHttpAdapter implements
+  FormationDraftsPort,
+  FormationPositionsPort,
+  FormationPositionLocksPort {
   private readonly http = inject(HttpClient);
 
   listFormations(
     choirId: number,
     concertId: number,
     repertoireItemId: number
-  ): Observable<FormationSummary[]> {
-    return this.http.get<FormationSummary[]>(
+  ): Observable<Formation[]> {
+    return this.http.get<FormationDto[]>(
       this.repertoireFormationsUrl(choirId, concertId, repertoireItemId),
       { withCredentials: true }
-    );
+    ).pipe(map(formations => formations.map(toFormation)));
   }
 
   createFormation(
     choirId: number,
     concertId: number,
     repertoireItemId: number,
-    request: CreateFormationRequest
-  ): Observable<CreateFormationResponse> {
-    return this.http.post<CreateFormationResponse>(
+    command: CreateFormationCommand
+  ): Observable<CreateFormationResult> {
+    return this.http.post<CreateFormationResultDto>(
       this.repertoireFormationsUrl(choirId, concertId, repertoireItemId),
-      request,
+      command,
       { withCredentials: true }
-    );
+    ).pipe(map(toCreateFormationResult));
   }
 
   getDraft(
@@ -44,10 +65,10 @@ export class FormationDraftsApiService {
     repertoireItemId: number,
     formationId: number
   ): Observable<FormationDraft> {
-    return this.http.get<FormationDraft>(
+    return this.http.get<FormationDraftDto>(
       `${this.repertoireFormationsUrl(choirId, concertId, repertoireItemId)}/${formationId}/draft`,
       { withCredentials: true }
-    );
+    ).pipe(map(toFormationDraft));
   }
 
   saveDraftPositions(
@@ -56,13 +77,14 @@ export class FormationDraftsApiService {
     repertoireItemId: number,
     formationId: number,
     versionId: number,
-    request: SaveFormationDraftPositionsRequest
+    command: SaveFormationPositionsCommand
   ): Observable<FormationDraft> {
-    return this.http.put<FormationDraft>(
+    const body: SaveFormationPositionsDto = command;
+    return this.http.put<FormationDraftDto>(
       `${this.repertoireFormationsUrl(choirId, concertId, repertoireItemId)}/${formationId}/versions/${versionId}/positions`,
-      request,
+      body,
       { withCredentials: true }
-    );
+    ).pipe(map(toFormationDraft));
   }
 
   lockPosition(

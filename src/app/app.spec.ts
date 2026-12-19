@@ -16,6 +16,9 @@ import { AuthSessionStore } from './auth/state/auth-session.store';
 import { ConcertsPort } from './concerts/public';
 import { CsrfTokenPort } from './core/security/csrf-token.port';
 import { ChoirsPort } from './choirs/application/ports/choirs.port';
+import { FormationDraftsPort } from './formations/application/ports/formation-drafts.port';
+import { FormationPositionsPort } from './formations/application/ports/formation-positions.port';
+import { FormationPositionLocksPort } from './formations/application/ports/formation-position-locks.port';
 import { SingersRosterPort } from './singers/application/ports/singers-roster.port';
 
 @Component({ standalone: true, template: '' })
@@ -53,6 +56,25 @@ describe('App shell - CHOIR-11 / CHOIR-64', () => {
           useValue: {
             listConcerts: () => of([]),
             listConcertRepertoire: () => of([])
+          }
+        },
+        {
+          provide: FormationDraftsPort,
+          useValue: {
+            listFormations: () => of([]),
+            createFormation: vi.fn(),
+            getDraft: () => of(null)
+          }
+        },
+        {
+          provide: FormationPositionsPort,
+          useValue: { saveDraftPositions: vi.fn() }
+        },
+        {
+          provide: FormationPositionLocksPort,
+          useValue: {
+            lockPosition: vi.fn(),
+            unlockPosition: vi.fn()
           }
         },
         {

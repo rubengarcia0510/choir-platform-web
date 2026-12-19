@@ -18,6 +18,10 @@ import { AuthSessionStore } from './auth/state/auth-session.store';
 import { CsrfTokenPort } from './core/security/csrf-token.port';
 import { ConcertsPort } from './concerts/application/ports/concerts.port';
 import { ConcertsHttpAdapter } from './concerts/infrastructure/http/concerts-http.adapter';
+import { FormationDraftsPort } from './formations/application/ports/formation-drafts.port';
+import { FormationPositionsPort } from './formations/application/ports/formation-positions.port';
+import { FormationPositionLocksPort } from './formations/application/ports/formation-position-locks.port';
+import { FormationsHttpAdapter } from './formations/infrastructure/http/formations-http.adapter';
 import { ChoirsPort } from './choirs/application/ports/choirs.port';
 import { ChoirsApiService } from './choirs/choirs-api.service';
 import { VocalSectionsPort } from './choirs/application/ports/vocal-sections.port';
@@ -34,6 +38,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authInterceptor])),
     AuthHttpAdapter,
     ConcertsHttpAdapter,
+    FormationsHttpAdapter,
     ChoirsApiService,
     ChoirVocalSectionsApiService,
     SingersApiService,
@@ -44,6 +49,9 @@ export const appConfig: ApplicationConfig = {
     { provide: CsrfTokenPort, useExisting: AuthHttpAdapter },
     { provide: AuthSessionPort, useExisting: AuthSessionStore },
     { provide: ConcertsPort, useExisting: ConcertsHttpAdapter },
+    { provide: FormationDraftsPort, useExisting: FormationsHttpAdapter },
+    { provide: FormationPositionsPort, useExisting: FormationsHttpAdapter },
+    { provide: FormationPositionLocksPort, useExisting: FormationsHttpAdapter },
     { provide: ChoirsPort, useExisting: ChoirsApiService },
     { provide: VocalSectionsPort, useExisting: ChoirVocalSectionsApiService },
     { provide: SingersPort, useExisting: SingersApiService },
