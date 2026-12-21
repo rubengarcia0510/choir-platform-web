@@ -19,6 +19,8 @@ import { ChoirsPort } from './choirs/application/ports/choirs.port';
 import { FormationDraftsPort } from './formations/application/ports/formation-drafts.port';
 import { FormationPositionsPort } from './formations/application/ports/formation-positions.port';
 import { FormationPositionLocksPort } from './formations/application/ports/formation-position-locks.port';
+import { OptimizationPreferencesPort } from './formations/application/ports/optimization-preferences.port';
+import { TransitionsPort } from './transitions/application/ports/transitions.port';
 import { SingersRosterPort } from './singers/application/ports/singers-roster.port';
 
 @Component({ standalone: true, template: '' })
@@ -75,6 +77,26 @@ describe('App shell - CHOIR-11 / CHOIR-64', () => {
           useValue: {
             lockPosition: vi.fn(),
             unlockPosition: vi.fn()
+          }
+        },
+        {
+          provide: TransitionsPort,
+          useValue: {
+            listTransitions: () => of([]),
+            listVersions: () => of([]),
+            listAlternatives: () => of([])
+          }
+        },
+        {
+          provide: OptimizationPreferencesPort,
+          useValue: {
+            get: () => of({
+              distance: 25,
+              crossings: 25,
+              compactness: 25,
+              sectionContinuity: 25
+            }),
+            update: vi.fn()
           }
         },
         {

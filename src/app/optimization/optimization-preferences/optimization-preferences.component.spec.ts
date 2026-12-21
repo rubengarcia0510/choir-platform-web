@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
 import { vi } from 'vitest';
 
-import { OptimizationPreferencesApiService } from '../optimization-preferences-api.service';
+import { OptimizationPreferencesPort } from '../../formations/application/ports/optimization-preferences.port';
 import {
   DEFAULT_OPTIMIZATION_PREFERENCES,
   OptimizationPreferences
@@ -27,7 +27,7 @@ describe('OptimizationPreferencesComponent', () => {
     await TestBed.configureTestingModule({
       imports: [OptimizationPreferencesComponent],
       providers: [{
-        provide: OptimizationPreferencesApiService,
+        provide: OptimizationPreferencesPort,
         useValue: { get, update }
       }]
     }).compileComponents();

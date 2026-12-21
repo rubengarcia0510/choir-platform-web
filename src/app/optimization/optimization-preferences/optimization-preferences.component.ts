@@ -8,7 +8,7 @@ import {
   signal
 } from '@angular/core';
 
-import { OptimizationPreferencesApiService } from '../optimization-preferences-api.service';
+import { OptimizationPreferencesPort } from '../../formations/application/ports/optimization-preferences.port';
 import {
   DEFAULT_OPTIMIZATION_PREFERENCES,
   OptimizationPreferences
@@ -24,7 +24,7 @@ export class OptimizationPreferencesComponent implements OnChanges {
   @Input({ required: true }) choirId!: number;
   @Input({ required: true }) concertId!: number;
 
-  private readonly api = inject(OptimizationPreferencesApiService);
+  private readonly preferencesPort = inject(OptimizationPreferencesPort);
 
   private requestVersion = 0;
 
@@ -97,7 +97,7 @@ export class OptimizationPreferencesComponent implements OnChanges {
     this.saveSuccess.set(false);
     this.confirmed.set(null);
 
-    this.api.get(choirId, concertId).subscribe({
+    this.preferencesPort.get(choirId, concertId).subscribe({
       next: preferences => {
         if (!this.isCurrentRequest(version, choirId, concertId)) {
           return;
@@ -153,7 +153,7 @@ export class OptimizationPreferencesComponent implements OnChanges {
     this.saveError.set(null);
     this.saveSuccess.set(false);
 
-    this.api.update(choirId, concertId, request).subscribe({
+    this.preferencesPort.update(choirId, concertId, request).subscribe({
       next: saved => {
         if (!this.isCurrentRequest(version, choirId, concertId)) {
           return;
