@@ -102,53 +102,9 @@
           [concertId]="selectedConcertId()!" />
       }
 
-      <section class="panel transition-workflow">
-        <span class="panel-kicker">TRANSICIONES ESCÉNICAS</span>
-        <h2>Evaluar alternativas de transición</h2>
-        @if (transitionsLoading()) {
-          <p role="status">Cargando transiciones…</p>
-        } @else {
-          <label>
-            Transición
-            <select aria-label="Transición" [value]="selectedTransitionId() ?? ''" [disabled]="transitions().length === 0" (change)="selectTransition($event)">
-              <option value="">Elegí una transición</option>
-              @for (transition of transitions(); track transition.id) {
-                <option [value]="transition.id">{{ transition.name }}</option>
-              }
-            </select>
-          </label>
-          @if (transitions().length === 0 && !transitionsError()) {
-            <p>Este coro no tiene transiciones disponibles.</p>
-          }
-        }
-        @if (selectedTransitionId() !== null) {
-          <label>
-            Versión
-            <select aria-label="Versión de transición" [value]="selectedTransitionVersionId() ?? ''" [disabled]="transitionVersionsLoading() || transitionVersions().length === 0" (change)="selectTransitionVersion($event)">
-              <option value="">Elegí una versión</option>
-              @for (version of transitionVersions(); track version.id) {
-                <option [value]="version.id">v{{ version.versionNumber }} · {{ version.status }}</option>
-              }
-            </select>
-          </label>
-        }
-          @if (selectedTransitionId() !== null && !transitionVersionsLoading() && transitionVersions().length === 0 && !transitionsError()) {
-            <p>Esta transición no tiene versiones disponibles.</p>
-          }
-        @if (transitionVersionsLoading() || transitionAlternativesLoading()) {
-          <p role="status">Cargando versiones o alternativas…</p>
-        }
-        @if (transitionsError()) {
-          <p role="alert" class="formation-workflow-error">{{ transitionsError() }}</p>
-        }
-        @if (selectedTransitionVersionId() !== null && selectedConcertId() === null) {
-          <p>Elegí un concierto para consultar las alternativas de esta versión.</p>
-        }
-          @if (selectedTransitionVersionId() !== null && selectedConcertId() !== null && !transitionAlternativesLoading() && transitionAlternatives().length === 0 && !transitionsError()) {
-            <p>No hay alternativas disponibles para esta versión y este concierto.</p>
-          }
-        <app-transition-ranking [results]="transitionAlternatives()"></app-transition-ranking>
-      </section>
+      <app-transition-selection
+        [choirId]="selectedChoirId()"
+        [concertId]="selectedConcertId()" />
 
       @if (concertsLoading() || repertoireLoading() || formationsLoading() || draftLoading()) {
         <p role="status">Cargando datos de planificación…</p>

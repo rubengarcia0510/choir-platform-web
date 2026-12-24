@@ -86,8 +86,7 @@ requireCondition(
 for (const path of [
   'choirs/choirs-api.service.ts',
   'singers/singers-api.service.ts',
-  'choirs/infrastructure/http/vocal-sections-api.service.ts',
-  'optimization/optimization-preferences-api.service.ts'
+  'choirs/infrastructure/http/vocal-sections-api.service.ts'
 ]) {
   const content = source(path);
   requireCondition(
@@ -388,16 +387,11 @@ for (const path of sourceFiles(join(appRoot, 'formations', 'application'))) {
   );
 }
 
-for (const path of sourceFiles(join(appRoot, 'formations', 'infrastructure', 'http'))) {
-  if (path.endsWith('.spec.ts') || path.endsWith('.dto.ts') || path.endsWith('.mapper.ts')) {
-    continue;
-  }
-  const content = readFileSync(path, 'utf8');
-  requireCondition(
-    /implements[\s\S]*FormationDraftsPort[\s\S]*FormationPositionsPort[\s\S]*FormationPositionLocksPort/.test(content),
-    `Formations HTTP adapter must implement the draft, position, and lock ports: ${path}`
-  );
-}
+const formationsAdapter = source('formations/infrastructure/http/formations-http.adapter.ts');
+requireCondition(
+  /implements[\s\S]*FormationDraftsPort[\s\S]*FormationPositionsPort[\s\S]*FormationPositionLocksPort/.test(formationsAdapter),
+  'Formations HTTP adapter must implement the draft, position, and lock ports.'
+);
 
 requireCondition(
   !/@angular\/common\/http|\bHttpClient\b|FormationsHttpAdapter|ConcertsHttpAdapter|SingersApiService|SingersStore/.test(formationsPage)
@@ -411,6 +405,136 @@ requireCondition(
     && !/\bFormationDraftsService\b|\bFormationPositionsService\b|\bFormationPositionLocksService\b/.test(formationsPage)
     && !/createFormationName\(\)\.trim\(\)|draft\.positions\.find/.test(formationsPage),
   'FormationsPage must keep presentation coordination while delegating formation rules to use cases.'
+);
+
+const transitionsDomainRoot = join(appRoot, 'transitions', 'domain');
+for (const path of sourceFiles(transitionsDomainRoot)) {
+  const content = readFileSync(path, 'utf8');
+  requireCondition(
+    !/@angular\/|@angular\/common\/http|\bHttpClient\b|\bTransition\w*Dto\b/.test(content),
+    `Transitions domain must not depend on frameworks, HTTP, or DTOs: ${path}`
+  );
+  requireCondition(
+    !imports(content).some(specifier =>
+      /(?:^|\/)(?:application|infrastructure|presentation)(?:\/|$)/.test(specifier)
+    ),
+    `Transitions domain must not depend on application, infrastructure, or presentation: ${path}`
+  );
+}
+
+for (const path of sourceFiles(join(appRoot, 'transitions', 'application'))) {
+  if (path.endsWith('.spec.ts')) continue;
+  const content = readFileSync(path, 'utf8');
+  requireCondition(
+    !/@angular\/common\/http|\bHttpClient\b|\bTransitionsHttpAdapter\b/.test(content)
+      && !imports(content).some(specifier =>
+        /(?:^|\/)(?:infrastructure|presentation)(?:\/|$)/.test(specifier)
+      ),
+    `Transitions application must depend on ports and domain, not adapters or presentation: ${path}`
+  );
+}
+
+const transitionsAdapter = source('transitions/infrastructure/http/transitions-http.adapter.ts');
+requireCondition(
+  /implements\s+TransitionsPort/.test(transitionsAdapter)
+    && /\/api\/choirs\/\$\{choirId\}\/transitions/.test(transitionsAdapter)
+    && /\/api\/choirs\/\$\{choirId\}\/transitions\/\$\{transitionId\}\/versions/.test(transitionsAdapter)
+    && /\/versions\/\$\{transitionVersionId\}\/alternatives/.test(transitionsAdapter)
+    && /params:\s*\{\s*concertId\s*\}/.test(transitionsAdapter),
+  'Transitions HTTP adapter must implement the port and preserve all current endpoints and parameters.'
+);
+
+for (const path of sourceFiles(join(appRoot, 'transitions', 'presentation'))) {
+  if (path.endsWith('.spec.ts')) continue;
+  const content = readFileSync(path, 'utf8');
+  requireCondition(
+    !/@angular\/common\/http|\bHttpClient\b|TransitionsHttpAdapter|TransitionsApiService/.test(content)
+      && !imports(content).some(specifier =>
+        /(?:^|\/)infrastructure(?:\/|$)/.test(specifier)
+      ),
+    `Transitions presentation must not depend on HTTP infrastructure: ${path}`
+  );
+}
+
+const transitionsPublicApi = source('transitions/public/index.ts');
+requireCondition(
+  /TransitionSelectionComponent/.test(transitionsPublicApi)
+    && /TransitionSummary/.test(transitionsPublicApi)
+    && /TransitionVersion/.test(transitionsPublicApi)
+    && /TransitionAlternativeRankingResult/.test(transitionsPublicApi)
+    && !/TransitionsHttpAdapter|TransitionsApiService|infrastructure/.test(transitionsPublicApi),
+  'Transitions public API must expose presentation and domain contracts without adapters.'
+);
+
+requireCondition(
+  formationsPageImports.includes('../../transitions/public')
+    && /TransitionSelectionComponent/.test(formationsPage)
+    && !/TransitionsApiService|TransitionsHttpAdapter|ListTransitionsUseCase|ListTransitionVersionsUseCase|ListTransitionAlternativesUseCase/.test(formationsPage)
+    && !formationsPageImports.some(specifier =>
+      /transitions\/(?:application|domain|infrastructure|presentation)(?:\/|$)/.test(specifier)
+    ),
+  'FormationsPage must embed Transitions through its public entry point, without owning its selection flow.'
+);
+
+const transitionsPort = source('transitions/application/ports/transitions.port.ts');
+requireCondition(
+  /listTransitions\(choirId: number\)/.test(transitionsPort)
+    && /listVersions\(/.test(transitionsPort)
+    && /listAlternatives\(/.test(transitionsPort)
+    && /Observable</.test(transitionsPort)
+    && !/@angular\/common\/http|\bHttpClient\b|Dto\b/.test(transitionsPort),
+  'TransitionsPort must expose its queries without HTTP or DTO details.'
+);
+
+for (const [port, adapter] of [
+  ['TransitionsPort', 'TransitionsHttpAdapter'],
+  ['OptimizationPreferencesPort', 'OptimizationPreferencesHttpAdapter']
+]) {
+  requireCondition(
+    new RegExp(`provide:\\s*${port},\\s*useExisting:\\s*${adapter}`).test(configuration),
+    `Missing application port binding for ${port}.`
+  );
+}
+
+const optimizationPreferencesComponent = source(
+  'optimization/optimization-preferences/optimization-preferences.component.ts'
+);
+requireCondition(
+  /inject\(OptimizationPreferencesPort\)/.test(optimizationPreferencesComponent)
+    && !/OptimizationPreferencesApiService|OptimizationPreferencesHttpAdapter|HttpClient/.test(optimizationPreferencesComponent),
+  'OptimizationPreferencesComponent must depend on its application port, not HTTP.'
+);
+
+const optimizationPreferencesPort = source(
+  'formations/application/ports/optimization-preferences.port.ts'
+);
+requireCondition(
+  /get\(choirId: number, concertId: number\)/.test(optimizationPreferencesPort)
+    && /update\(/.test(optimizationPreferencesPort)
+    && /Observable<OptimizationPreferences>/.test(optimizationPreferencesPort)
+    && !/@angular\/common\/http|\bHttpClient\b/.test(optimizationPreferencesPort),
+  'OptimizationPreferencesPort must expose editable preference operations without HTTP.'
+);
+
+const optimizationPreferencesAdapter = source(
+  'formations/infrastructure/http/optimization-preferences-http.adapter.ts'
+);
+requireCondition(
+  /implements\s+OptimizationPreferencesPort/.test(optimizationPreferencesAdapter)
+    && /\/api\/choirs\/\$\{choirId\}\/concerts\/\$\{concertId\}\/optimization-preferences/.test(optimizationPreferencesAdapter)
+    && /getCsrfToken\(\)/.test(optimizationPreferencesAdapter)
+    && /X-CSRF-TOKEN/.test(optimizationPreferencesAdapter)
+    && /withCredentials:\s*true/.test(optimizationPreferencesAdapter),
+  'Optimization preferences HTTP adapter must preserve the endpoint, CSRF header, and credentials.'
+);
+
+const optimizationPreferencesModel = source('optimization/optimization-preferences.model.ts');
+const transitionDomainModel = source('transitions/domain/transition.model.ts');
+requireCondition(
+  /export interface OptimizationPreferences\b/.test(optimizationPreferencesModel)
+    && /export interface OptimizationPreferencesSnapshot\b/.test(transitionDomainModel)
+    && /preferences:\s*OptimizationPreferencesSnapshot/.test(transitionDomainModel),
+  'Editable preferences and ranking snapshots must remain separate contracts in their owning features.'
 );
 
 for (const [port, adapter] of [

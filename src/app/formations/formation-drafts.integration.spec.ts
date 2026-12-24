@@ -16,8 +16,9 @@ import {
   SingersRosterState
 } from '../singers/public';
 import { FormationDraft } from './domain/formation-draft.model';
-import { OptimizationPreferencesApiService } from '../optimization/optimization-preferences-api.service';
+import { OptimizationPreferencesPort } from './application/ports/optimization-preferences.port';
 import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../optimization/optimization-preferences.model';
+import { TransitionsPort } from '../transitions/application/ports/transitions.port';
 
 describe('FormationsPage - integración de borradores CHOIR-21', () => {
   const singers: Singer[] = [
@@ -156,13 +157,21 @@ describe('FormationsPage - integración de borradores CHOIR-21', () => {
             listConcertRepertoire
           }
         },
-          {
-            provide: OptimizationPreferencesApiService,
-            useValue: {
-              get: vi.fn().mockReturnValue(of(DEFAULT_OPTIMIZATION_PREFERENCES)),
-              update: vi.fn().mockReturnValue(of({ distance: 40, crossings: 20, compactness: 20, sectionContinuity: 20 }))
-            }
-          },
+        {
+          provide: OptimizationPreferencesPort,
+          useValue: {
+            get: vi.fn().mockReturnValue(of(DEFAULT_OPTIMIZATION_PREFERENCES)),
+            update: vi.fn().mockReturnValue(of({ distance: 40, crossings: 20, compactness: 20, sectionContinuity: 20 }))
+          }
+        },
+        {
+          provide: TransitionsPort,
+          useValue: {
+            listTransitions: () => of([]),
+            listVersions: () => of([]),
+            listAlternatives: () => of([])
+          }
+        },
         {
           provide: SingersRosterPort,
           useValue: {

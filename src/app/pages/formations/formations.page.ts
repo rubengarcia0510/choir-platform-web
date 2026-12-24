@@ -26,14 +26,12 @@ import { SaveFormationPositionsUseCase } from '../../formations/application/save
 import { FormationDraftsPort } from '../../formations/application/ports/formation-drafts.port';
 import { FormationPositionLocksPort } from '../../formations/application/ports/formation-position-locks.port';
 import { FormationStageComponent } from '../../formations/formation-stage/formation-stage.component';
-import { TransitionRankingComponent } from '../../transitions/transition-ranking/transition-ranking.component';
 import { OptimizationPreferencesComponent } from '../../optimization/optimization-preferences/optimization-preferences.component';
+import { TransitionSelectionComponent } from '../../transitions/public';
 import { FormationStageSinger } from '../../formations/formation-stage.model';
 import { mapFormationStageSingers } from '../../formations/formation-stage.mapper';
 import { FormationDraft } from '../../formations/domain/formation-draft.model';
 import { Formation } from '../../formations/domain/formation.model';
-import { TransitionsApiService } from '../../transitions/transitions-api.service';
-import { TransitionSummary, TransitionVersion, TransitionAlternativeRankingResult } from '../../transitions/transition.model';
 
 function httpStatus(error: unknown): number | null {
   return typeof error === 'object'
@@ -62,7 +60,7 @@ const EMPTY_ROSTER_SNAPSHOT: ChoirRosterSnapshot = {
 
 @Component({
   standalone: true,
-  imports: [FormationStageComponent, OptimizationPreferencesComponent, TransitionRankingComponent],
+  imports: [FormationStageComponent, OptimizationPreferencesComponent, TransitionSelectionComponent],
   templateUrl: './formations.page.html',
   styleUrl: './formations.page.scss',
 })
@@ -74,7 +72,6 @@ export class FormationsPage {
   private readonly createFormationUseCase = inject(CreateFormationUseCase);
   private readonly saveFormationPositions = inject(SaveFormationPositionsUseCase);
   private readonly changePositionLock = inject(ChangeFormationPositionLockUseCase);
-  private readonly transitionsApi = inject(TransitionsApiService);
   private readonly singersRoster = inject(SingersRosterPort);
 
   readonly concerts = signal<Concert[]>([]);
@@ -147,16 +144,6 @@ export class FormationsPage {
       ? EMPTY_ROSTER
       : { ...EMPTY_ROSTER, loading: true };
   });
-  readonly transitions = signal<TransitionSummary[]>([]);
-  readonly selectedTransitionId = signal<number | null>(null);
-  readonly transitionVersions = signal<TransitionVersion[]>([]);
-  readonly selectedTransitionVersionId = signal<number | null>(null);
-  readonly transitionAlternatives = signal<TransitionAlternativeRankingResult[]>([]);
-  readonly transitionsLoading = signal(false);
-  readonly transitionVersionsLoading = signal(false);
-  readonly transitionAlternativesLoading = signal(false);
-  readonly transitionsError = signal<string | null>(null);
-
   readonly choirKey = computed(() => String(this.selectedChoirId() ?? ''));
   readonly selectedChoirName = computed(
     () => this.choirs().find(choir => choir.id === this.selectedChoirId())?.name ?? ''
@@ -387,9 +374,6 @@ export class FormationsPage {
   selectConcert(event: Event): void {
     const concertId = this.parseSelection(event);
     this.selectedConcertId.set(concertId);
-    this.transitionAlternatives.set([]);
-    this.transitionAlternativesLoading.set(false);
-    this.transitionsError.set(null);
     this.selectedRepertoireItemId.set(null);
     this.selectedFormationId.set(null);
     this.selectedDraft.set(null);
@@ -408,7 +392,6 @@ export class FormationsPage {
       return;
     }
 
-    this.loadTransitionAlternatives();
     this.repertoireLoading.set(true);
     this.concertsApi.listConcertRepertoire(choirId, concertId)
       .subscribe({
@@ -720,7 +703,6 @@ export class FormationsPage {
     this.selectedChoirId.set(choirId);
     this.resetWorkflow();
     this.singersRoster.loadRoster(choirId);
-    this.loadTransitions(choirId);
     this.loadConcerts(choirId);
   }
 
@@ -742,80 +724,6 @@ export class FormationsPage {
         }
         this.concertsLoading.set(false);
         this.workflowError.set('No se pudieron cargar los conciertos del coro.');
-      }
-    });
-  }
-
-  selectTransition(event: Event): void {
-    const transitionId = this.parseSelection(event);
-    this.selectedTransitionId.set(transitionId);
-    this.selectedTransitionVersionId.set(null);
-    this.transitionVersionsLoading.set(false);
-    this.transitionAlternativesLoading.set(false);
-    this.transitionVersions.set([]);
-    this.transitionAlternatives.set([]);
-    this.transitionsError.set(null);
-    const choirId = this.selectedChoirId();
-    if (choirId === null || transitionId === null) return;
-    this.transitionVersionsLoading.set(true);
-    this.transitionsApi.listVersions(choirId, transitionId).subscribe({
-      next: versions => {
-        if (this.selectedChoirId() !== choirId || this.selectedTransitionId() !== transitionId) return;
-        this.transitionVersions.set(versions);
-        this.transitionVersionsLoading.set(false);
-      },
-      error: () => {
-        if (this.selectedChoirId() !== choirId || this.selectedTransitionId() !== transitionId) return;
-        this.transitionVersionsLoading.set(false);
-        this.transitionsError.set("No se pudieron cargar las versiones de la transición.");
-      }
-    });
-  }
-
-  selectTransitionVersion(event: Event): void {
-    const versionId = this.parseSelection(event);
-    this.selectedTransitionVersionId.set(versionId);
-    this.transitionAlternativesLoading.set(false);
-    this.transitionAlternatives.set([]);
-    this.transitionsError.set(null);
-    if (versionId !== null) this.loadTransitionAlternatives();
-  }
-
-  private loadTransitions(choirId: number): void {
-    this.transitionsLoading.set(true);
-    this.transitionsError.set(null);
-    this.transitionsApi.listTransitions(choirId).subscribe({
-      next: transitions => {
-        if (this.selectedChoirId() !== choirId) return;
-        this.transitions.set(transitions);
-        this.transitionsLoading.set(false);
-      },
-      error: () => {
-        if (this.selectedChoirId() !== choirId) return;
-        this.transitionsLoading.set(false);
-        this.transitionsError.set("No se pudieron cargar las transiciones del coro.");
-      }
-    });
-  }
-
-  private loadTransitionAlternatives(): void {
-    const choirId = this.selectedChoirId();
-    const concertId = this.selectedConcertId();
-    const transitionId = this.selectedTransitionId();
-    const versionId = this.selectedTransitionVersionId();
-    if (choirId === null || concertId === null || transitionId === null || versionId === null) return;
-    this.transitionAlternativesLoading.set(true);
-    this.transitionsError.set(null);
-    this.transitionsApi.listAlternatives(choirId, transitionId, versionId, concertId).subscribe({
-      next: alternatives => {
-        if (this.selectedChoirId() !== choirId || this.selectedConcertId() !== concertId || this.selectedTransitionId() !== transitionId || this.selectedTransitionVersionId() !== versionId) return;
-        this.transitionAlternatives.set(alternatives);
-        this.transitionAlternativesLoading.set(false);
-      },
-      error: () => {
-        if (this.selectedChoirId() !== choirId || this.selectedConcertId() !== concertId || this.selectedTransitionId() !== transitionId || this.selectedTransitionVersionId() !== versionId) return;
-        this.transitionAlternativesLoading.set(false);
-        this.transitionsError.set("No se pudieron cargar las alternativas de la transición.");
       }
     });
   }
@@ -905,15 +813,6 @@ export class FormationsPage {
     this.concerts.set([]);
     this.repertoire.set([]);
     this.formations.set([]);
-    this.transitions.set([]);
-    this.selectedTransitionId.set(null);
-    this.transitionVersions.set([]);
-    this.selectedTransitionVersionId.set(null);
-    this.transitionAlternatives.set([]);
-    this.transitionsLoading.set(false);
-    this.transitionVersionsLoading.set(false);
-    this.transitionAlternativesLoading.set(false);
-    this.transitionsError.set(null);
     this.selectedConcertId.set(null);
     this.selectedRepertoireItemId.set(null);
     this.selectedFormationId.set(null);

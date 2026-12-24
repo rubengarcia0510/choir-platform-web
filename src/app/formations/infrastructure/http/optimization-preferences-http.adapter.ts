@@ -2,14 +2,15 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap } from 'rxjs';
 
-import { CsrfTokenPort } from '../core/security/csrf-token.port';
+import { CsrfTokenPort } from '../../../core/security/csrf-token.port';
+import { OptimizationPreferencesPort } from '../../application/ports/optimization-preferences.port';
 import {
   OptimizationPreferences,
   UpdateOptimizationPreferencesRequest
-} from './optimization-preferences.model';
+} from '../../../optimization/optimization-preferences.model';
 
 @Injectable({ providedIn: 'root' })
-export class OptimizationPreferencesApiService {
+export class OptimizationPreferencesHttpAdapter implements OptimizationPreferencesPort {
   private readonly http = inject(HttpClient);
   private readonly csrf = inject(CsrfTokenPort);
 

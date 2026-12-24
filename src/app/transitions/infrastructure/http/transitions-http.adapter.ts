@@ -6,10 +6,11 @@ import {
   TransitionAlternativeRankingResult,
   TransitionSummary,
   TransitionVersion
-} from './transition.model';
+} from '../../domain/transition.model';
+import { TransitionsPort } from '../../application/ports/transitions.port';
 
 @Injectable({ providedIn: 'root' })
-export class TransitionsApiService {
+export class TransitionsHttpAdapter implements TransitionsPort {
   private readonly http = inject(HttpClient);
 
   listTransitions(choirId: number): Observable<TransitionSummary[]> {

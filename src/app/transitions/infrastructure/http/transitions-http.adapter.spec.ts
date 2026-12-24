@@ -4,10 +4,10 @@ import {
   provideHttpClientTesting
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { TransitionsApiService } from './transitions-api.service';
+import { TransitionsHttpAdapter } from './transitions-http.adapter';
 
-describe('TransitionsApiService', () => {
-  let service: TransitionsApiService;
+describe('TransitionsHttpAdapter', () => {
+  let adapter: TransitionsHttpAdapter;
   let http: HttpTestingController;
 
   beforeEach(() => {
@@ -18,7 +18,7 @@ describe('TransitionsApiService', () => {
       ]
     });
 
-    service = TestBed.inject(TransitionsApiService);
+    adapter = TestBed.inject(TransitionsHttpAdapter);
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -27,7 +27,7 @@ describe('TransitionsApiService', () => {
   });
 
   it('lista las transiciones del coro', () => {
-    service.listTransitions(10).subscribe();
+    adapter.listTransitions(10).subscribe();
 
     const request = http.expectOne('/api/choirs/10/transitions');
 
@@ -38,7 +38,7 @@ describe('TransitionsApiService', () => {
   });
 
   it('lista las versiones de una transición', () => {
-    service.listVersions(10, 20).subscribe();
+    adapter.listVersions(10, 20).subscribe();
 
     const request = http.expectOne(
       '/api/choirs/10/transitions/20/versions'
@@ -51,7 +51,7 @@ describe('TransitionsApiService', () => {
   });
 
   it('consulta alternativas usando la versión y el concierto seleccionados', () => {
-    service.listAlternatives(10, 20, 30, 40).subscribe();
+    adapter.listAlternatives(10, 20, 30, 40).subscribe();
 
     const request = http.expectOne(
       candidate =>
@@ -69,7 +69,7 @@ describe('TransitionsApiService', () => {
   it('propaga los errores HTTP al consultar alternativas', () => {
     let errorStatus: number | undefined;
 
-    service.listAlternatives(10, 20, 30, 40).subscribe({
+    adapter.listAlternatives(10, 20, 30, 40).subscribe({
       error: error => {
         errorStatus = error.status;
       }
