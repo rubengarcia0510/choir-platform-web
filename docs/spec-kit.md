@@ -2,6 +2,12 @@
 
 Reusable, repository-aware Copilot prompts for taking a Jira feature, task, or subtask from discovery through verified completion. The kit does not replace Jira, ticket specifications, repository instructions, code review, or CI.
 
+## Full lifecycle skill
+
+Use the `choir-ticket-lifecycle` skill when the request is to carry one work item through the complete sequence. Ask Copilot to use the skill with the Jira key, for example: “Use the CHOIR ticket lifecycle skill for CHOIR-175 through verified Done.” It runs the stages below in order and stops for material decisions or unmet completion gates.
+
+The individual `/speckit.*` prompt files remain available when only one stage is needed.
+
 ## Workflow
 
 Run the prompts in order, passing the Jira key when prompted:
