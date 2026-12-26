@@ -5,6 +5,8 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { AuthHttpAdapter } from '../auth/infrastructure/http/auth-http.adapter';
+import { CsrfTokenPort } from '../core/security/csrf-token.port';
 import { Singer } from './singer.model';
 import { SingerRequest, SingersApiService } from './singers-api.service';
 
@@ -37,7 +39,9 @@ describe('SingersApiService', () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
-        provideHttpClientTesting()
+        provideHttpClientTesting(),
+        AuthHttpAdapter,
+        { provide: CsrfTokenPort, useExisting: AuthHttpAdapter }
       ]
     });
 

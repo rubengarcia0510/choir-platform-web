@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject } from '@angular/core';
 import {
   patchState,
@@ -7,10 +6,10 @@ import {
   withMethods,
   withState
 } from '@ngrx/signals';
-import { EMPTY, catchError, finalize, tap } from 'rxjs';
+import { EMPTY, Subscription, catchError, finalize, tap } from 'rxjs';
 
-import { Singer } from './singer.model';
-import { SingersApiService } from './singers-api.service';
+import { Singer } from './domain/singer.model';
+import { SingersPort } from './application/ports/singers.port';
 
 interface SingersState {
   singersById: Record<string, Singer>;
@@ -29,7 +28,7 @@ const initialState: SingersState = {
 };
 
 function errorMessage(error: unknown): string {
-  if (error instanceof HttpErrorResponse) {
+  if (error instanceof Error) {
     return 'No se pudo cargar el elenco. Revisá la conexión e intentá nuevamente.';
   }
 
@@ -55,7 +54,9 @@ export const SingersStore = signalStore(
     })
   })),
   withMethods((store) => {
-    const api = inject(SingersApiService);
+    const port = inject(SingersPort);
+    const generations: Record<string, number> = {};
+    const subscriptions: Record<string, Subscription> = {};
 
     return {
       loadSingers(choirId: number, force = false): void {
@@ -64,15 +65,21 @@ export const SingersStore = signalStore(
         }
 
         const key = String(choirId);
+        const generation = (generations[key] ?? 0) + 1;
 
         // No repetir una carga activa ni una carga ya completada.
         if (store.loadingByChoir()[key]) {
+          if (!force) {
+            return;
+          }
+          generations[key] = generation;
+          subscriptions[key]?.unsubscribe();
+          delete subscriptions[key];
+        } else if (!force && store.loadedChoirIds()[key]) {
           return;
         }
 
-        if (!force && store.loadedChoirIds()[key]) {
-          return;
-        }
+        generations[key] = generation;
 
         patchState(store, (state) => ({
           loadingByChoir: {
@@ -85,8 +92,11 @@ export const SingersStore = signalStore(
           }
         }));
 
-        api.list(choirId).pipe(
+        const subscription = new Subscription();
+        subscriptions[key] = subscription;
+        subscription.add(port.list(choirId).pipe(
           tap((singers) => {
+            if (generations[key] !== generation) return;
             patchState(store, (state) => {
               const nextSingersById = { ...state.singersById };
               const previousIds = state.singerIdsByChoir[key] ?? [];
@@ -119,6 +129,7 @@ export const SingersStore = signalStore(
             });
           }),
           catchError((error: unknown) => {
+            if (generations[key] !== generation) return EMPTY;
             patchState(store, (state) => ({
               errorsByChoir: {
                 ...state.errorsByChoir,
@@ -129,6 +140,10 @@ export const SingersStore = signalStore(
             return EMPTY;
           }),
           finalize(() => {
+            if (generations[key] !== generation) return;
+            if (subscriptions[key] === subscription) {
+              delete subscriptions[key];
+            }
             patchState(store, (state) => ({
               loadingByChoir: {
                 ...state.loadingByChoir,
@@ -136,7 +151,11 @@ export const SingersStore = signalStore(
               }
             }));
           })
-        ).subscribe();
+        ).subscribe());
+      },
+
+      refreshSingers(choirId: number): void {
+        this.loadSingers(choirId, true);
       }
     };
   })

@@ -1,16 +1,24 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { of, Subject, throwError } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
-import { ChoirsApiService } from '../choirs/choirs-api.service';
-import { FormationsPage } from '../pages';
+import { AuthService } from '../auth/auth.service';
+import { ChoirsPort } from '../choirs/application/ports/choirs.port';
+import { ConcertsPort } from '../concerts/public';
+import { FormationDraftsPort } from './application/ports/formation-drafts.port';
+import { FormationPositionsPort } from './application/ports/formation-positions.port';
+import { FormationPositionLocksPort } from './application/ports/formation-position-locks.port';
+import { FormationsPage } from '../pages/formations/formations.page';
 import { Singer } from '../singers/singer.model';
-import { SingersStore } from '../singers/singers.store';
-import { FormationDraftsApiService } from './formation-drafts-api.service';
-import { FormationDraft } from './formation-draft.model';
-import { OptimizationPreferencesApiService } from '../optimization/optimization-preferences-api.service';
+import {
+  SingersRosterPort,
+  SingersRosterState
+} from '../singers/public';
+import { FormationDraft } from './domain/formation-draft.model';
+import { OptimizationPreferencesPort } from './application/ports/optimization-preferences.port';
 import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../optimization/optimization-preferences.model';
+import { TransitionsPort } from '../transitions/application/ports/transitions.port';
 
 describe('FormationsPage - integración de borradores CHOIR-21', () => {
   const singers: Singer[] = [
@@ -38,9 +46,11 @@ describe('FormationsPage - integración de borradores CHOIR-21', () => {
     }
   ];
 
-  const singersByChoir = signal<Record<string, Singer[]>>({ '10': singers });
-  const loadingByChoir = signal<Record<string, boolean>>({ '10': false });
-  const errorsByChoir = signal<Record<string, string | null>>({ '10': null });
+  const rosterState = new BehaviorSubject<SingersRosterState>({
+    singers,
+    loading: false,
+    error: null
+  });
 
   const listConcerts = vi.fn();
   const listConcertRepertoire = vi.fn();
@@ -74,9 +84,7 @@ describe('FormationsPage - integración de borradores CHOIR-21', () => {
   }
 
   beforeEach(async () => {
-    singersByChoir.set({ '10': singers });
-    loadingByChoir.set({ '10': false });
-    errorsByChoir.set({ '10': null });
+    rosterState.next({ singers, loading: false, error: null });
 
     listConcerts.mockReset().mockReturnValue(of([{
       id: 20,
@@ -112,7 +120,11 @@ describe('FormationsPage - integración de borradores CHOIR-21', () => {
       imports: [FormationsPage],
       providers: [
         {
-          provide: ChoirsApiService,
+          provide: AuthService,
+          useValue: { currentDirector: signal(null) }
+        },
+        {
+          provide: ChoirsPort,
           useValue: {
             list: () => of([{
               id: 10,
@@ -123,32 +135,49 @@ describe('FormationsPage - integración de borradores CHOIR-21', () => {
           }
         },
         {
-          provide: FormationDraftsApiService,
+          provide: FormationDraftsPort,
           useValue: {
-            listConcerts,
-            listConcertRepertoire,
             listFormations,
             createFormation,
-            getDraft,
-            saveDraftPositions,
-            lockPosition,
-            unlockPosition
+            getDraft
           }
         },
-          {
-            provide: OptimizationPreferencesApiService,
-            useValue: {
-              get: vi.fn().mockReturnValue(of(DEFAULT_OPTIMIZATION_PREFERENCES)),
-              update: vi.fn().mockReturnValue(of({ distance: 40, crossings: 20, compactness: 20, sectionContinuity: 20 }))
-            }
-          },
         {
-          provide: SingersStore,
+          provide: FormationPositionsPort,
+          useValue: { saveDraftPositions }
+        },
+        {
+          provide: FormationPositionLocksPort,
+          useValue: { lockPosition, unlockPosition }
+        },
+        {
+          provide: ConcertsPort,
           useValue: {
-            singersByChoir,
-            loadingByChoir,
-            errorsByChoir,
-            loadSingers
+            listConcerts,
+            listConcertRepertoire
+          }
+        },
+        {
+          provide: OptimizationPreferencesPort,
+          useValue: {
+            get: vi.fn().mockReturnValue(of(DEFAULT_OPTIMIZATION_PREFERENCES)),
+            update: vi.fn().mockReturnValue(of({ distance: 40, crossings: 20, compactness: 20, sectionContinuity: 20 }))
+          }
+        },
+        {
+          provide: TransitionsPort,
+          useValue: {
+            listTransitions: () => of([]),
+            listVersions: () => of([]),
+            listAlternatives: () => of([])
+          }
+        },
+        {
+          provide: SingersRosterPort,
+          useValue: {
+            watchRoster: () => rosterState.asObservable(),
+            loadRoster: loadSingers,
+            refreshRoster: loadSingers
           }
         }
       ]
@@ -408,7 +437,7 @@ describe('FormationsPage - integración de borradores CHOIR-21', () => {
 
       expect(component.stageSingers().map(singer => singer.id)).toEqual([8]);
       expect(component.isSingerInFormation(7)).toBe(false);
-      expect(singersByChoir()['10'].some(singer => singer.id === 7)).toBe(true);
+      expect(rosterState.value.singers.some(singer => singer.id === 7)).toBe(true);
       expect(element.querySelector(
         '[aria-label="Agregar Ana Prueba a la formación"]'
       )).not.toBeNull();

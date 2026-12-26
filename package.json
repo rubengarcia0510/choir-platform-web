@@ -8,6 +8,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:ci": "npm run test -- --watch=false",
+    "test:architecture": "node tools/check-auth-boundaries.mjs && node tools/check-frontend-architecture.mjs",
     "lint": "prettier --check .",
     "serve:ssr:choir-platform-web": "node dist/choir-platform-web/server/server.mjs"
   },

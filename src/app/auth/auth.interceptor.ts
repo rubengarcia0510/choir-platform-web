@@ -3,10 +3,10 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 
-import { AuthService } from './auth.service';
+import { AuthSessionPort } from './application/ports/auth-session.port';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
-  const auth = inject(AuthService);
+  const session = inject(AuthSessionPort);
   const router = inject(Router);
 
   return next(request).pipe(
@@ -22,7 +22,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
         !isCsrfRequest &&
         !isLogoutRequest
       ) {
-        auth.clearSession();
+        session.clearSession();
 
         if (router.url.startsWith('/app')) {
           void router.navigateByUrl('/ingresar');

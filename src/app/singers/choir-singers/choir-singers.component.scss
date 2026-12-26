@@ -1,0 +1,72 @@
+:host { display: block; }
+
+.singers-management {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--choir-line, #E9E8E1);
+}
+
+.singers-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.singers-heading h3 { margin: .25rem 0 0; }
+
+.singer-form {
+  display: grid;
+  gap: .85rem;
+  margin-bottom: 1rem;
+}
+
+.singer-form h4 { margin: 0; }
+
+.singer-form input,
+.singer-form select,
+.singer-form textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: .35rem;
+}
+
+.singers-list {
+  display: grid;
+  gap: .75rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.singer-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: .75rem;
+  padding: 1rem;
+  border: 1px solid var(--choir-line, #E9E8E1);
+  border-radius: 12px;
+}
+
+.singer-information {
+  display: grid;
+  gap: .25rem;
+  min-width: 0;
+}
+
+.singer-information span { overflow-wrap: anywhere; }
+.singer-inactive { background: #F5F3EF; }
+.singers-empty { padding: 1rem 0; }
+
+@media (max-width: 600px) {
+  .singers-heading { align-items: stretch; }
+  .singer-item { display: grid; }
+  .singer-item .choir-actions { flex-wrap: wrap; }
+}

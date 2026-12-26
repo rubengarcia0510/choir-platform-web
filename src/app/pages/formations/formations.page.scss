@@ -1,0 +1,124 @@
+/* Estilos específicos de la página, trasladados desde src/app/pages.scss (CHOIR-169).
+   Los estilos compartidos entre páginas, el shell y otros componentes permanecen en esa hoja global. */
+
+.formation-details li span { color: var(--accent); }
+
+.stage-tag {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.formation-create-form {
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.stage-tag {
+  padding: 9px 12px;
+  border: 1px solid #dce5db;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .8px;
+  white-space: nowrap;
+}
+
+.formation-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(270px, .8fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.formation-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  h2 { margin-top: 9px; }
+}
+
+.formation-details {
+  ul { display: grid; gap: 17px; padding: 0; margin: 27px 0 0; list-style: none; }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    span { font-size: 10px; font-weight: 800; }
+  }
+  .singer-list-copy { display: grid; flex: 1; min-width: 0; }
+}
+
+.singer-list-action {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+  &:hover:not(:disabled) { border-color: var(--accent); }
+  &:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  &:disabled { cursor: not-allowed; opacity: .6; }
+}
+
+.singer-list-action {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 750;
+  &:hover:not(:disabled) { color: var(--accent); }
+}
+
+.singer-skeleton-avatar {display:block;border-radius:50%;background:#e3ded3}
+
+.skeleton-line {display:block;height:7px;border-radius:999px;background:#e3ded3}
+
+.singer-list-skeleton {display:grid;gap:18px;margin-top:27px}
+
+.singer-skeleton-row {display:flex;align-items:center;gap:12px}
+
+.singer-skeleton-avatar {width:35px;aspect-ratio:1;flex:0 0 35px}
+
+.singer-skeleton-copy {display:grid;flex:1;gap:8px}
+
+.skeleton-line-primary {width:68%;height:9px}
+
+.skeleton-line-secondary {width:43%}
+
+.formation-create-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+  padding: 18px;
+  border-radius: 14px;
+  > .page-lead { margin: 0; font-size: 13px; line-height: 1.6; }
+}
+
+.formation-create-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.formation-create-form label {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.formation-create-form input, .formation-create-form textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.formation-create-form textarea {
+  resize: vertical;
+}
+
+@media (max-width: 850px) {
+  .formation-layout { grid-template-columns: 1fr; }
+}

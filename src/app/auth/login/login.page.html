@@ -1,0 +1,48 @@
+<section class="page-wrap narrow-page login-page">
+  <a class="back-link" routerLink="/">← Volver al inicio</a>
+  <span class="eyebrow">ESPACIO DE DIRECTORES</span>
+  <h1>Ingresá a tu <span>espacio.</span></h1>
+  <p class="page-lead">Organizá tu coro, prepará conciertos y gestioná tus formaciones.</p>
+
+  <form class="login-form" (ngSubmit)="submit()">
+    <label for="email">Correo electrónico</label>
+    <input
+      id="email"
+      name="email"
+      type="email"
+      autocomplete="username"
+      [(ngModel)]="email"
+      required
+      email
+      [disabled]="auth.isLoading()"
+    />
+
+    <label for="password">Contraseña</label>
+    <input
+      id="password"
+      name="password"
+      type="password"
+      autocomplete="current-password"
+      [(ngModel)]="password"
+      required
+      [disabled]="auth.isLoading()"
+    />
+
+    @if (errorMessage()) {
+      <p class="login-error" role="alert">{{ errorMessage() }}</p>
+    }
+
+    <button
+      class="button button-primary full-button"
+      type="submit"
+      [disabled]="auth.isLoading() || !email.trim() || !password"
+    >
+      {{ auth.isLoading() ? 'Ingresando…' : 'Ingresar' }}
+    </button>
+  </form>
+
+  <p class="login-register">
+    ¿Todavía no tenés una cuenta?
+    <a routerLink="/registro">Registrate</a>
+  </p>
+</section>

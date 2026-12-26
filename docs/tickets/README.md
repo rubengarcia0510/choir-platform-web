@@ -29,6 +29,8 @@ Este directorio contiene las especificaciones de implementación de los tickets 
 
 ## Cómo usar las especificaciones
 
+Para ejecutar el flujo completo de análisis, refinamiento, planificación, implementación, revisión, validación y cierre de un ticket, consulta el [CHOIR Spec Kit](../spec-kit.md).
+
 1. Consulta **[ROADMAP.md](ROADMAP.md)** para verificar si el ticket del backend correspondiente ya está disponible en `main` de `choir-platform`.
 2. Lee **[FRONTEND.md](FRONTEND.md)** para alinearte con las pautas de Angular 22, SignalStore, accesibilidad y presupuesto de estilos.
 3. No simules datos falsos ni hardcodees catálogos fijos de cuerdas o integrantes.
