@@ -2,8 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
-import { AuthService } from './auth.service';
-import { AuthError } from './domain/auth.models';
+import { AuthService } from '../auth.service';
+import { AuthError } from '../domain/auth.models';
 import { VerifyEmailPage } from './verify-email.page';
 
 describe('VerifyEmailPage', () => {
@@ -64,10 +64,7 @@ describe('VerifyEmailPage', () => {
 
   it('shows an invalid or expired message when the backend returns 400', () => {
     auth.verifyEmail.mockReturnValue(
-      throwError(
-        () =>
-          new AuthError('Bad Request', 400, 'invalid_or_expired_token'),
-      ),
+      throwError(() => new AuthError('Bad Request', 400, 'invalid_or_expired_token')),
     );
     createComponent();
 

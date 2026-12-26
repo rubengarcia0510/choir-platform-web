@@ -1,0 +1,15 @@
+.verification-page {
+  display: grid;
+  gap: 18px;
+}
+
+.verification-page .full-button {
+  display: inline-flex;
+  box-sizing: border-box;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  text-decoration: none;
+}

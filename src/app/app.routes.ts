@@ -9,15 +9,16 @@ export const routes: Routes = [
   },
   {
     path: 'ingresar',
-    loadComponent: () => import('./auth/login.page').then((m) => m.LoginPage),
+    loadComponent: () => import('./auth/login/login.page').then((m) => m.LoginPage),
   },
   {
     path: 'registro',
-    loadComponent: () => import('./auth/register.page').then((m) => m.RegisterPage),
+    loadComponent: () => import('./auth/register/register.page').then((m) => m.RegisterPage),
   },
   {
     path: 'registro/verificar',
-    loadComponent: () => import('./auth/verify-email.page').then((m) => m.VerifyEmailPage),
+    loadComponent: () =>
+      import('./auth/verify-email/verify-email.page').then((m) => m.VerifyEmailPage),
   },
   {
     path: 'app',
@@ -38,7 +39,8 @@ export const routes: Routes = [
       },
       {
         path: 'formaciones',
-        loadComponent: () => import('./pages/formations/formations.page').then((m) => m.FormationsPage),
+        loadComponent: () =>
+          import('./pages/formations/formations.page').then((m) => m.FormationsPage),
       },
     ],
   },
