@@ -1,0 +1,198 @@
+<section class="singers-management" aria-labelledby="singers-heading">
+  <div class="singers-heading">
+    <div>
+      <span class="panel-kicker">ELENCO</span>
+      <h3 id="singers-heading">Integrantes de {{ choirName }}</h3>
+    </div>
+    <button
+      class="button button-primary"
+      type="button"
+      [disabled]="saving()"
+      (click)="beginCreate()">
+      Agregar integrante
+    </button>
+  </div>
+
+  @if (loading()) {
+    <p role="status">Cargando integrantes…</p>
+  }
+
+  @if (error()) {
+    <div class="choir-message" role="alert">
+      {{ error() }}
+      <button class="button button-secondary" type="button" (click)="load()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (success()) {
+    <p class="choir-success-announcement" role="status" aria-live="polite">
+      {{ success() }}
+    </p>
+  }
+
+  @if (formOpen()) {
+    <form class="singer-form panel" (submit)="save($event)">
+      <h4>{{ editingId() === null ? 'Nuevo integrante' : 'Editar integrante' }}</h4>
+
+      <label class="choir-field">
+        Nombre completo
+        <input
+          name="displayName"
+          required
+          maxlength="160"
+          [value]="form().displayName"
+          (input)="setField('displayName', $event)">
+      </label>
+
+      <label class="choir-field">
+        Email
+        <input
+          name="email"
+          type="email"
+          maxlength="254"
+          [value]="form().email"
+          (input)="setField('email', $event)">
+      </label>
+
+      <label class="choir-field">
+        Cuerda / voz
+        <input
+          name="voicePart"
+          maxlength="40"
+          placeholder="Ej.: Soprano, Tenor"
+          [value]="form().voicePart"
+          (input)="setField('voicePart', $event)">
+      </label>
+
+      <label class="choir-field">
+        Sección vocal
+        <select
+          name="voiceSectionId"
+          [value]="form().voiceSectionId"
+          (change)="setField('voiceSectionId', $event)">
+          <option value="">Sin sección asignada</option>
+          @for (section of sections(); track section.id) {
+            <option [value]="section.id">{{ section.name }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="choir-field">
+        Movilidad
+        <input
+          name="mobility"
+          maxlength="120"
+          [value]="form().mobility"
+          (input)="setField('mobility', $event)">
+      </label>
+
+      <label class="choir-field">
+        Restricciones u observaciones
+        <textarea
+          name="restrictions"
+          rows="3"
+          maxlength="1000"
+          [value]="form().restrictions"
+          (input)="setField('restrictions', $event)"></textarea>
+      </label>
+
+      @if (formError()) {
+        <p class="choir-error" role="alert">{{ formError() }}</p>
+      }
+
+      <div class="choir-actions">
+        <button
+          class="button button-primary"
+          type="submit"
+          [disabled]="saving() || !form().displayName.trim()">
+          {{ saving() ? 'Guardando…' : 'Guardar integrante' }}
+        </button>
+        <button
+          class="button button-secondary"
+          type="button"
+          [disabled]="saving()"
+          (click)="cancelForm()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (!loading() && singers().length === 0) {
+    <div class="singers-empty">
+      <p>Todavía no hay integrantes registrados en este coro.</p>
+      <p>Agregá el elenco para poder utilizarlo en Formaciones.</p>
+    </div>
+  } @else {
+    <ul class="singers-list">
+      @for (singer of singers(); track singer.id) {
+        <li class="singer-item" [class.singer-inactive]="!singer.active">
+          <div class="singer-information">
+            <strong>{{ singer.displayName }}</strong>
+            @if (!singer.active) {
+              <span class="choir-archived-label">Inactivo</span>
+            }
+            <span>{{ singer.voicePart || 'Sin cuerda asignada' }}</span>
+            <span>{{ sectionName(singer.voiceSectionId) }}</span>
+            @if (singer.email) {
+              <span>{{ singer.email }}</span>
+            }
+            @if (singer.mobility) {
+              <span>Movilidad: {{ singer.mobility }}</span>
+            }
+            @if (singer.restrictions) {
+              <span>Observaciones: {{ singer.restrictions }}</span>
+            }
+          </div>
+
+          <div class="choir-actions">
+            @if (singer.active) {
+              <button
+                class="button button-secondary"
+                type="button"
+                [disabled]="saving()"
+                (click)="beginEdit(singer)">
+                Editar
+              </button>
+
+              @if (deactivationId() === singer.id) {
+                <span>¿Dar de baja?</span>
+                <button
+                  class="button button-danger"
+                  type="button"
+                  [disabled]="saving()"
+                  (click)="deactivate(singer)">
+                  Confirmar
+                </button>
+                <button
+                  class="button button-secondary"
+                  type="button"
+                  (click)="deactivationId.set(null)">
+                  Cancelar
+                </button>
+              } @else {
+                <button
+                  class="button button-secondary"
+                  type="button"
+                  [disabled]="saving()"
+                  (click)="deactivationId.set(singer.id)">
+                  Dar de baja
+                </button>
+              }
+            } @else {
+              <button
+                class="button button-secondary"
+                type="button"
+                [disabled]="saving()"
+                (click)="reactivate(singer)">
+                Reactivar
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

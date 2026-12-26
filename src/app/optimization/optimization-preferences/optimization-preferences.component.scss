@@ -1,0 +1,76 @@
+:host { display: block; }
+
+.preferences-panel {
+  display: grid;
+  gap: 18px;
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid var(--line, #dedbd4);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+}
+
+.preferences-heading h2 {
+  margin: 5px 0;
+  color: var(--ink);
+  font-size: 19px;
+}
+
+.preferences-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.preferences-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.preferences-fields label {
+  display: grid;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.preferences-fields input {
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid var(--line, #dedbd4);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  font: inherit;
+}
+
+.preferences-total {
+  margin: 14px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.preferences-total-invalid,
+.preferences-error {
+  color: var(--danger, #a52b2b);
+}
+
+.preferences-success {
+  color: var(--success, #28734a);
+}
+
+.preferences-error,
+.preferences-success {
+  font-size: 13px;
+}
+
+@media (max-width: 560px) {
+  .preferences-fields {
+    grid-template-columns: 1fr;
+  }
+}

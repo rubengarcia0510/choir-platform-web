@@ -3,8 +3,8 @@ import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 import { Choir } from './choir.model';
-import { ChoirsApiService } from './choirs-api.service';
-import { ChoirPage } from '../pages';
+import { ChoirsPort } from './application/ports/choirs.port';
+import { ChoirPage } from '../pages/choir/choir.page';
 
 describe('ChoirPage', () => {
   let component: ChoirPage;
@@ -33,7 +33,7 @@ describe('ChoirPage', () => {
 
     await TestBed.configureTestingModule({
       imports: [ChoirPage],
-      providers: [{ provide: ChoirsApiService, useValue: api }]
+      providers: [{ provide: ChoirsPort, useValue: api }]
     }).compileComponents();
 
     fixture = TestBed.createComponent(ChoirPage);

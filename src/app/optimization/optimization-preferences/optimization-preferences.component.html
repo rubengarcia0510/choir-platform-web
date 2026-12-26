@@ -1,0 +1,99 @@
+<section class="preferences-panel" aria-labelledby="preferences-title">
+  <div class="preferences-heading">
+    <div>
+      <span class="panel-kicker">CRITERIO ARTÍSTICO</span>
+      <h2 id="preferences-title">Preferencias de optimización</h2>
+      <p>Definí qué aspectos querés priorizar al evaluar alternativas para este concierto.</p>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p role="status">Cargando preferencias…</p>
+  } @else if (loadError()) {
+    <div class="preferences-error" role="alert">
+      <p>{{ loadError() }}</p>
+      <button class="button button-secondary" type="button" (click)="load()">
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    <form (submit)="save($event)">
+      <div class="preferences-fields">
+        <label>
+          <span>Distancia y desplazamientos</span>
+          <input
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            required
+            [value]="draft().distance"
+            (input)="updateWeight('distance', $event)" />
+        </label>
+
+        <label>
+          <span>Cruces de trayectorias</span>
+          <input
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            required
+            [value]="draft().crossings"
+            (input)="updateWeight('crossings', $event)" />
+        </label>
+
+        <label>
+          <span>Compactación escénica</span>
+          <input
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            required
+            [value]="draft().compactness"
+            (input)="updateWeight('compactness', $event)" />
+        </label>
+
+        <label>
+          <span>Continuidad de secciones</span>
+          <input
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            required
+            [value]="draft().sectionContinuity"
+            (input)="updateWeight('sectionContinuity', $event)" />
+        </label>
+      </div>
+
+      <p
+        class="preferences-total"
+        [class.preferences-total-invalid]="total() !== 100"
+        aria-live="polite">
+        Total: <strong>{{ total() }} / 100</strong>
+        @if (total() !== 100) {
+          · Los valores deben sumar exactamente 100.
+        }
+      </p>
+
+      @if (saveError()) {
+        <p class="preferences-error" role="alert">{{ saveError() }}</p>
+      }
+
+      @if (saveSuccess()) {
+        <p class="preferences-success" role="status">
+          Preferencias guardadas correctamente.
+        </p>
+      }
+
+      <button
+        class="button button-primary"
+        type="submit"
+        [disabled]="!valid() || saving() || loading() || !hasChanges()">
+        {{ saving() ? 'Guardando…' : 'Guardar preferencias' }}
+      </button>
+    </form>
+  }
+</section>

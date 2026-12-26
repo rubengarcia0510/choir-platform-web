@@ -1,0 +1,125 @@
+<section class="page-wrap">
+  <span class="eyebrow">ESPACIO DE DIRECCIÓN / 01</span>
+  <div class="page-heading">
+    <div>
+      <h1>Mi coro</h1>
+      <p class="page-lead">Administrá los datos de tus agrupaciones.</p>
+    </div>
+    <span class="pill-status">GESTIÓN DE COROS</span>
+  </div>
+
+  <p class="choir-success-announcement" role="status" aria-live="polite" aria-atomic="true">
+    {{ successMessage() }}
+  </p>
+
+  @if (loading()) {
+    <div class="panel" role="status"><h2>Cargando tus coros…</h2></div>
+          } @else {
+    @if (error()) {
+      <div class="choir-message" role="alert">
+        {{ error() }}
+        <button class="button button-secondary" type="button" (click)="loadChoirs()">Reintentar</button>
+      </div>
+    }
+
+    <div class="choir-management-grid">
+      <section class="panel">
+        <span class="panel-kicker">{{ editingId() === null ? 'NUEVA AGRUPACIÓN' : 'EDITAR AGRUPACIÓN' }}</span>
+        <h2>{{ editingId() === null ? 'Crear un coro' : 'Editar coro' }}</h2>
+
+        <form (submit)="save($event)">
+          <label class="choir-field">
+            Nombre del coro
+            <input name="name" required maxlength="160"
+              [value]="name()" (input)="setName($event)">
+          </label>
+
+          <label class="choir-field">
+            Descripción
+            <textarea name="description" rows="4" maxlength="1000"
+              [value]="description()" (input)="setDescription($event)"></textarea>
+          </label>
+
+          @if (formError()) {
+            <p class="choir-error" role="alert">{{ formError() }}</p>
+          }
+
+          <div class="choir-actions">
+            <button class="button button-primary" type="submit"
+              [disabled]="saving() || !name().trim()">
+              {{ saving() ? 'Guardando…' : (editingId() === null ? 'Crear coro' : 'Guardar cambios') }}
+            </button>
+            @if (editingId() !== null) {
+              <button class="button button-secondary" type="button"
+                [disabled]="saving()" (click)="cancelEdit()">Cancelar</button>
+            }
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="choir-list-heading">
+          <div><span class="panel-kicker">TUS AGRUPACIONES</span><h2>Coros</h2></div>
+          <span class="choir-count">{{ choirs().length }}</span>
+        </div>
+
+        @if (choirs().length === 0) {
+          <div class="choir-empty">
+            <span class="empty-illustration">♫</span>
+            <h3>Todavía no hay coros</h3>
+            <p>Creá tu primera agrupación con el formulario.</p>
+          </div>
+        } @else {
+          <ul class="choir-list">
+            @for (choir of choirs(); track choir.id) {
+              <li class="choir-item" [class.choir-item-archived]="choir.archived">
+                <div>
+                  <div class="choir-list-heading">
+                    <h3>{{ choir.name }}</h3>
+                    @if (choir.archived) {
+                      <span class="choir-archived-label">Archivado</span>
+                    }
+                  </div>
+                  <p>{{ choir.description || 'Sin descripción.' }}</p>
+                </div>
+
+                @if (!choir.archived) {
+                  <div class="choir-actions">
+                    <button class="button button-secondary" type="button"
+                      (click)="beginEdit(choir)">Editar</button>
+
+                    @if (archiveConfirmationId() === choir.id) {
+                      <span>¿Archivar este coro?</span>
+                      <button class="button button-danger" type="button"
+                        [disabled]="archivingId() === choir.id"
+                        (click)="confirmArchive(choir)">
+                        {{ archivingId() === choir.id ? 'Archivando…' : 'Confirmar' }}
+                      </button>
+                      <button class="button button-secondary" type="button"
+                        (click)="cancelArchive()">Cancelar</button>
+                    } @else {
+                      <button class="button button-secondary" type="button"
+                        (click)="requestArchive(choir.id)">Archivar</button>
+                    }
+                  </div>
+
+                  <button class="button button-secondary" type="button"
+                    [attr.aria-expanded]="managingChoirId() === choir.id"
+                    (click)="toggleMembers(choir.id)">
+                    {{ managingChoirId() === choir.id ? 'Ocultar integrantes' : 'Gestionar integrantes' }}
+                  </button>
+
+                  @if (managingChoirId() === choir.id) {
+                    <app-choir-singers
+                      [choirId]="choir.id"
+                      [choirName]="choir.name" />
+                  }
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+</section>

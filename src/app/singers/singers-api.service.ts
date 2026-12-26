@@ -2,22 +2,16 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap } from 'rxjs';
 
-import { AuthService } from '../auth/auth.service';
-import { Singer } from './singer.model';
+import { CsrfTokenPort } from '../core/security/csrf-token.port';
+import { Singer } from './domain/singer.model';
+import { SingerCommand, SingersPort } from './application/ports/singers.port';
 
-export interface SingerRequest {
-  displayName: string;
-  email: string | null;
-  voicePart: string | null;
-  voiceSectionId: number | null;
-  mobility: string | null;
-  restrictions: string | null;
-}
+export type SingerRequest = SingerCommand;
 
 @Injectable({ providedIn: 'root' })
-export class SingersApiService {
+export class SingersApiService implements SingersPort {
   private readonly http = inject(HttpClient);
-  private readonly auth = inject(AuthService);
+  private readonly csrf = inject(CsrfTokenPort);
 
   list(choirId: number, includeInactive = false): Observable<Singer[]> {
     const url = `/api/choirs/${choirId}/singers`;
@@ -31,7 +25,7 @@ export class SingersApiService {
   }
 
   create(choirId: number, request: SingerRequest): Observable<Singer> {
-    return this.auth.getCsrfToken().pipe(
+    return this.csrf.getCsrfToken().pipe(
       switchMap(token => this.http.post<Singer>(
         `/api/choirs/${choirId}/singers`,
         request,
@@ -48,7 +42,7 @@ export class SingersApiService {
     singerId: number,
     request: SingerRequest
   ): Observable<Singer> {
-    return this.auth.getCsrfToken().pipe(
+    return this.csrf.getCsrfToken().pipe(
       switchMap(token => this.http.put<Singer>(
         `/api/choirs/${choirId}/singers/${singerId}`,
         request,
@@ -61,7 +55,7 @@ export class SingersApiService {
   }
 
   deactivate(choirId: number, singerId: number): Observable<void> {
-    return this.auth.getCsrfToken().pipe(
+    return this.csrf.getCsrfToken().pipe(
       switchMap(token => this.http.delete<void>(
         `/api/choirs/${choirId}/singers/${singerId}`,
         {
@@ -73,7 +67,7 @@ export class SingersApiService {
   }
 
   reactivate(choirId: number, singerId: number): Observable<Singer> {
-    return this.auth.getCsrfToken().pipe(
+    return this.csrf.getCsrfToken().pipe(
       switchMap(token => this.http.post<Singer>(
         `/api/choirs/${choirId}/singers/${singerId}/reactivate`,
         {},
