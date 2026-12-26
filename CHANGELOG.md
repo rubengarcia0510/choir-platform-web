@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.0.0] - 2026-12-26
+
+### Architecture
+- Reorganización del frontend en módulos con separación de dominio, aplicación, infraestructura y presentación.
+- Desacoplamiento de autenticación y organización de páginas y componentes.
+- Separación de las responsabilidades de coros, integrantes, conciertos y repertorio.
+- Refactorización de formaciones, transiciones y preferencias.
+
+### Authentication
+- Mejoras en la restauración de sesiones y la navegación protegida.
+- Tratamiento de errores de sesión obsoletos y reintentos de navegación.
+
+### Formations
+- Extracción de casos de uso para guardar posiciones y aplicar reglas de formaciones.
+
+### Testing
+- Ampliación de pruebas para los reintentos de restauración de navegación protegida.
+
 ## [0.3.0] - 2026-12-02
 
 - [CHOIR-151] Incorporar - gestión de integrantes: alta, edición, baja lógica y reactivación.
