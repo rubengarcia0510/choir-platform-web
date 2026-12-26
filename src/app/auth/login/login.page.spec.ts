@@ -3,8 +3,8 @@ import { signal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
-import { AuthService } from './auth.service';
-import { AuthError, DirectorSession } from './domain/auth.models';
+import { AuthService } from '../auth.service';
+import { AuthError, DirectorSession } from '../domain/auth.models';
 import { LoginPage } from './login.page';
 
 describe('LoginPage', () => {
@@ -19,21 +19,18 @@ describe('LoginPage', () => {
   const director: DirectorSession = {
     id: 42,
     displayName: 'Directora de prueba',
-    email: 'directora@example.com'
+    email: 'directora@example.com',
   };
 
   beforeEach(async () => {
     auth = {
       isLoading: signal(false),
-      login: vi.fn()
+      login: vi.fn(),
     };
 
     await TestBed.configureTestingModule({
       imports: [LoginPage],
-      providers: [
-        provideRouter([]),
-        { provide: AuthService, useValue: auth }
-      ]
+      providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(LoginPage);
@@ -50,29 +47,21 @@ describe('LoginPage', () => {
 
     component.submit();
 
-    expect(auth.login).toHaveBeenCalledWith(
-      'directora@example.com',
-      'clave-segura'
-    );
+    expect(auth.login).toHaveBeenCalledWith('directora@example.com', 'clave-segura');
     expect(router.navigateByUrl).toHaveBeenCalledWith('/app/coro');
     expect(component.errorMessage()).toBe('');
   });
 
   it('shows a useful message when credentials are rejected', () => {
-    auth.login.mockReturnValue(
-      throwError(() => new AuthError('Unauthorized', 401))
-    );
+    auth.login.mockReturnValue(throwError(() => new AuthError('Unauthorized', 401)));
     component.email = 'directora@example.com';
     component.password = 'incorrecta';
 
     component.submit();
     fixture.detectChanges();
 
-    expect(component.errorMessage()).toContain(
-      'Verificá el correo, la contraseña'
-    );
-    expect(fixture.nativeElement.querySelector('[role="alert"]'))
-      .not.toBeNull();
+    expect(component.errorMessage()).toContain('Verificá el correo, la contraseña');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 

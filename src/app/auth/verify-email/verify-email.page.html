@@ -1,0 +1,20 @@
+<section class="page-wrap narrow-page verification-page">
+  <a class="back-link" routerLink="/">← Volver al inicio</a>
+
+  <span class="eyebrow">VERIFICACIÓN DE CUENTA</span>
+
+  @if (isLoading()) {
+    <h1>Verificando tu <span>correo.</span></h1>
+    <p class="page-lead" role="status">Estamos comprobando el enlace. Un momento, por favor.</p>
+  } @else if (isVerified()) {
+    <h1>¡Correo <span>verificado!</span></h1>
+    <p class="page-lead" role="status">
+      Tu dirección de correo fue verificada correctamente. Ya podés ingresar a CHOIR.
+    </p>
+    <a class="button button-primary full-button" routerLink="/ingresar">Ir a ingresar</a>
+  } @else {
+    <h1>No pudimos verificar tu <span>correo.</span></h1>
+    <p class="page-lead" role="alert">{{ errorMessage() }}</p>
+    <a class="button button-primary full-button" routerLink="/ingresar">Ir a ingresar</a>
+  }
+</section>

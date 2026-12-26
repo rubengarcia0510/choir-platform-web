@@ -3,8 +3,8 @@ import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
-import { AuthService } from './auth.service';
-import { AuthError } from './domain/auth.models';
+import { AuthService } from '../auth.service';
+import { AuthError } from '../domain/auth.models';
 import { RegisterPage } from './register.page';
 
 describe('RegisterPage', () => {
@@ -72,14 +72,7 @@ describe('RegisterPage', () => {
 
   it('shows an unavailable message when the backend returns 503', () => {
     auth.register.mockReturnValue(
-      throwError(
-        () =>
-          new AuthError(
-            'Service Unavailable',
-            503,
-            'registration_unavailable'
-          ),
-      ),
+      throwError(() => new AuthError('Service Unavailable', 503, 'registration_unavailable')),
     );
 
     component.displayName = 'Directora';

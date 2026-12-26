@@ -2,54 +2,15 @@ import { Component, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { take } from 'rxjs';
 
-import { AuthService } from './auth.service';
-import { AuthError } from './domain/auth.models';
+import { AuthService } from '../auth.service';
+import { AuthError } from '../domain/auth.models';
 
 @Component({
   selector: 'app-verify-email-page',
   standalone: true,
   imports: [RouterLink],
-  template: `
-    <section class="page-wrap narrow-page verification-page">
-      <a class="back-link" routerLink="/">← Volver al inicio</a>
-
-      <span class="eyebrow">VERIFICACIÓN DE CUENTA</span>
-
-      @if (isLoading()) {
-        <h1>Verificando tu <span>correo.</span></h1>
-        <p class="page-lead" role="status">Estamos comprobando el enlace. Un momento, por favor.</p>
-      } @else if (isVerified()) {
-        <h1>¡Correo <span>verificado!</span></h1>
-        <p class="page-lead" role="status">
-          Tu dirección de correo fue verificada correctamente. Ya podés ingresar a CHOIR.
-        </p>
-        <a class="button button-primary full-button" routerLink="/ingresar">Ir a ingresar</a>
-      } @else {
-        <h1>No pudimos verificar tu <span>correo.</span></h1>
-        <p class="page-lead" role="alert">{{ errorMessage() }}</p>
-        <a class="button button-primary full-button" routerLink="/ingresar">Ir a ingresar</a>
-      }
-    </section>
-  `,
-  styles: [
-    `
-      .verification-page {
-        display: grid;
-        gap: 18px;
-      }
-
-      .verification-page .full-button {
-        display: inline-flex;
-        box-sizing: border-box;
-        justify-content: center;
-        align-items: center;
-        width: 100%;
-        min-height: 48px;
-        margin-top: 12px;
-        text-decoration: none;
-      }
-    `,
-  ],
+  templateUrl: './verify-email.page.html',
+  styleUrl: './verify-email.page.scss',
 })
 export class VerifyEmailPage {
   readonly isLoading = signal(true);
