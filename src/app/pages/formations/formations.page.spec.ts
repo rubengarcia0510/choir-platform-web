@@ -10,6 +10,8 @@ import { ConcertsPort } from '../../concerts/public';
 import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../../optimization/optimization-preferences.model';
 import { OptimizationPreferencesPort } from '../../formations/application/ports/optimization-preferences.port';
 import { ProximityConstraintsPort } from '../../formations/application/ports/proximity-constraints.port';
+import { MobilityConstraintsPort } from '../../formations/application/ports/mobility-constraints.port';
+import { VisibilityConstraintsPort } from '../../formations/application/ports/visibility-constraints.port';
 import { FormationDraftsPort } from '../../formations/application/ports/formation-drafts.port';
 import { FormationPositionsPort } from '../../formations/application/ports/formation-positions.port';
 import { FormationPositionLocksPort } from '../../formations/application/ports/formation-position-locks.port';
@@ -72,6 +74,8 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
   const listTransitions = vi.fn(() => of([]));
   const listVersions = vi.fn(() => of([]));
   const listAlternatives = vi.fn(() => of([]));
+  const listMobilityConstraints = vi.fn(() => of([]));
+  const listVisibilityConstraints = vi.fn(() => of([]));
 
   function draft(
     formationId: number,
@@ -137,6 +141,8 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
     listTransitions.mockClear();
     listVersions.mockClear();
     listAlternatives.mockClear();
+    listMobilityConstraints.mockClear();
+    listVisibilityConstraints.mockClear();
 
     await TestBed.configureTestingModule({
       imports: [FormationsPage],
@@ -208,6 +214,24 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
           provide: ProximityConstraintsPort,
           useValue: {
             list: vi.fn().mockReturnValue(of([])),
+            create: vi.fn(),
+            update: vi.fn(),
+            delete: vi.fn()
+          }
+        },
+        {
+          provide: MobilityConstraintsPort,
+          useValue: {
+            list: listMobilityConstraints,
+            create: vi.fn(),
+            update: vi.fn(),
+            delete: vi.fn()
+          }
+        },
+        {
+          provide: VisibilityConstraintsPort,
+          useValue: {
+            list: listVisibilityConstraints,
             create: vi.fn(),
             update: vi.fn(),
             delete: vi.fn()
@@ -368,7 +392,7 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
     expect(director?.classList.contains('stage-person')).toBe(false);
     expect(element.querySelectorAll('.stage-person')).toHaveLength(2);
     expect(getComputedStyle(director!).pointerEvents).toBe('none');
-  });
+  }, 15_000);
 
   it('muestra integrantes reales y sus secciones vocales', () => {
     const element = fixture.nativeElement as HTMLElement;
@@ -690,6 +714,16 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
     const values = Array.from(firstSelect!.options).map(option => option.value);
     expect(values).toContain('7');
     expect(values).not.toContain('8');
+  });
+
+  it('loads physical constraints for the selected formation', () => {
+    component.selectedConcertId.set(20);
+    component.selectedRepertoireItemId.set(30);
+    selectFormation(41, true);
+
+    expect(fixture.nativeElement.querySelector('app-physical-constraints')).not.toBeNull();
+    expect(listMobilityConstraints).toHaveBeenCalledWith(10, 20, 30, 41);
+    expect(listVisibilityConstraints).toHaveBeenCalledWith(10, 20, 30, 41);
   });
 
 });

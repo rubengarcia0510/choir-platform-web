@@ -26,6 +26,10 @@ import { OptimizationPreferencesPort } from './formations/application/ports/opti
 import { OptimizationPreferencesHttpAdapter } from './formations/infrastructure/http/optimization-preferences-http.adapter';
 import { ProximityConstraintsPort } from './formations/application/ports/proximity-constraints.port';
 import { ProximityConstraintsHttpAdapter } from './formations/infrastructure/http/proximity-constraints-http.adapter';
+import { MobilityConstraintsPort } from './formations/application/ports/mobility-constraints.port';
+import { VisibilityConstraintsPort } from './formations/application/ports/visibility-constraints.port';
+import { MobilityConstraintsHttpAdapter } from './formations/infrastructure/http/mobility-constraints-http.adapter';
+import { VisibilityConstraintsHttpAdapter } from './formations/infrastructure/http/visibility-constraints-http.adapter';
 import { TransitionsPort } from './transitions/application/ports/transitions.port';
 import { TransitionsHttpAdapter } from './transitions/infrastructure/http/transitions-http.adapter';
 import { ChoirsPort } from './choirs/application/ports/choirs.port';
@@ -48,6 +52,8 @@ export const appConfig: ApplicationConfig = {
     TransitionsHttpAdapter,
     OptimizationPreferencesHttpAdapter,
     ProximityConstraintsHttpAdapter,
+    MobilityConstraintsHttpAdapter,
+    VisibilityConstraintsHttpAdapter,
     ChoirsApiService,
     ChoirVocalSectionsApiService,
     SingersApiService,
@@ -64,6 +70,8 @@ export const appConfig: ApplicationConfig = {
     { provide: TransitionsPort, useExisting: TransitionsHttpAdapter },
     { provide: OptimizationPreferencesPort, useExisting: OptimizationPreferencesHttpAdapter },
     { provide: ProximityConstraintsPort, useExisting: ProximityConstraintsHttpAdapter },
+    { provide: MobilityConstraintsPort, useExisting: MobilityConstraintsHttpAdapter },
+    { provide: VisibilityConstraintsPort, useExisting: VisibilityConstraintsHttpAdapter },
     { provide: ChoirsPort, useExisting: ChoirsApiService },
     { provide: VocalSectionsPort, useExisting: ChoirVocalSectionsApiService },
     { provide: SingersPort, useExisting: SingersApiService },

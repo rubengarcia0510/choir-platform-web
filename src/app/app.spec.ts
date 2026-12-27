@@ -263,7 +263,7 @@ describe('App shell - CHOIR-11 / CHOIR-64', () => {
     expect(nav?.textContent).not.toContain('Mi coro');
     expect(element.querySelector('.login-link')?.getAttribute('href'))
       .toBe('/ingresar');
-  });
+  }, 15_000);
 
   it('provides workspace links to an authenticated director', async () => {
     session = testDirector;

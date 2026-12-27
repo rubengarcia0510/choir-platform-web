@@ -115,6 +115,13 @@
           [singers]="stageSingers()"
           [rosterSingers]="selectedSingers()"
           (selectedConstraintChange)="highlightedProximityConstraint.set($event)" />
+        <app-physical-constraints
+          [choirId]="selectedChoirId()"
+          [concertId]="selectedConcertId()"
+          [repertoireItemId]="selectedRepertoireItemId()"
+          [formationId]="selectedFormationId()"
+          [singers]="stageSingers()"
+          [rosterSingers]="selectedSingers()" />
       }
 
       @if (concertsLoading() || repertoireLoading() || formationsLoading() || draftLoading()) {
