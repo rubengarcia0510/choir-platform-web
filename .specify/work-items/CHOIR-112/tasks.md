@@ -23,5 +23,6 @@
 - Tests and checks run sequentially: `npm.cmd run test:ci` (43 files, 291 tests passed); `npm.cmd run test:architecture` (passed); `npx.cmd prettier --check` on new ticket files (passed); `git diff --check` (passed); `npm.cmd run build` (passed).
 - Repository-wide lint reports 227 pre-existing formatting failures; new ticket files pass Prettier.
 - Review findings resolved: no blocking findings; diff includes the implementation, test-provider updates, and two test timeout adjustments needed for the full suite in this environment.
-- PR / merge: none; no commit or push performed.
-- Jira status: unchanged (`Tareas por hacer`).
+- Commit: `5ef28cc` (`feat(CHOIR-112): manage mobility and visibility constraints`), pushed to `origin/feature/CHOIR-112-mobility-visibility-constraints`.
+- PR: [#69](https://github.com/rubengarcia0510/choir-platform-web/pull/69), open against `develop`; not merged.
+- Jira status: `En curso` (In Progress), transitioned using the available Jira workflow transition.
