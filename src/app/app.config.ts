@@ -24,6 +24,8 @@ import { FormationPositionLocksPort } from './formations/application/ports/forma
 import { FormationsHttpAdapter } from './formations/infrastructure/http/formations-http.adapter';
 import { OptimizationPreferencesPort } from './formations/application/ports/optimization-preferences.port';
 import { OptimizationPreferencesHttpAdapter } from './formations/infrastructure/http/optimization-preferences-http.adapter';
+import { ProximityConstraintsPort } from './formations/application/ports/proximity-constraints.port';
+import { ProximityConstraintsHttpAdapter } from './formations/infrastructure/http/proximity-constraints-http.adapter';
 import { TransitionsPort } from './transitions/application/ports/transitions.port';
 import { TransitionsHttpAdapter } from './transitions/infrastructure/http/transitions-http.adapter';
 import { ChoirsPort } from './choirs/application/ports/choirs.port';
@@ -45,6 +47,7 @@ export const appConfig: ApplicationConfig = {
     FormationsHttpAdapter,
     TransitionsHttpAdapter,
     OptimizationPreferencesHttpAdapter,
+    ProximityConstraintsHttpAdapter,
     ChoirsApiService,
     ChoirVocalSectionsApiService,
     SingersApiService,
@@ -60,6 +63,7 @@ export const appConfig: ApplicationConfig = {
     { provide: FormationPositionLocksPort, useExisting: FormationsHttpAdapter },
     { provide: TransitionsPort, useExisting: TransitionsHttpAdapter },
     { provide: OptimizationPreferencesPort, useExisting: OptimizationPreferencesHttpAdapter },
+    { provide: ProximityConstraintsPort, useExisting: ProximityConstraintsHttpAdapter },
     { provide: ChoirsPort, useExisting: ChoirsApiService },
     { provide: VocalSectionsPort, useExisting: ChoirVocalSectionsApiService },
     { provide: SingersPort, useExisting: SingersApiService },

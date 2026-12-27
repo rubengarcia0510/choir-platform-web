@@ -106,6 +106,16 @@
         [choirId]="selectedChoirId()"
         [concertId]="selectedConcertId()" />
 
+      @if (selectedFormationId() !== null) {
+        <app-proximity-constraints
+          [choirId]="selectedChoirId()"
+          [concertId]="selectedConcertId()"
+          [repertoireItemId]="selectedRepertoireItemId()"
+          [formationId]="selectedFormationId()"
+          [singers]="selectedSingers()"
+          (selectedConstraintChange)="highlightedProximityConstraint.set($event)" />
+      }
+
       @if (concertsLoading() || repertoireLoading() || formationsLoading() || draftLoading()) {
         <p role="status">Cargando datos de planificación…</p>
       }
@@ -247,6 +257,7 @@
         [canEdit]="canSaveDraft()"
         [saving]="savingDraft()"
         [pendingPositionIds]="pendingPositionIds()"
+        [highlightedConstraint]="highlightedProximityConstraint()"
         (positionChanged)="updateStagePosition($event)"
         (removeSinger)="toggleSingerInFormation($event)"
         (toggleLock)="togglePositionLock($event)"

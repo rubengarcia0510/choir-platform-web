@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 
 import { FormationStageSinger } from '../formation-stage.model';
+import { ProximityConstraint } from '../domain/proximity-constraint.model';
 
 interface DragSession {
   singerId: number;
@@ -46,6 +47,7 @@ export class FormationStageComponent {
   @Input() canEdit = false;
   @Input() saving = false;
   @Input() pendingPositionIds: number[] = [];
+  @Input() highlightedConstraint: ProximityConstraint | null = null;
 
   @Output() readonly positionChanged = new EventEmitter<{
     singerId: number;
@@ -357,6 +359,27 @@ export class FormationStageComponent {
 
   retryLoading(): void {
     this.retry.emit();
+  }
+
+  highlightedConstraintCoordinates(): { x1: number; y1: number; x2: number; y2: number } | null {
+    const constraint = this.highlightedConstraint;
+    if (!constraint) {
+      return null;
+    }
+
+    const first = this.singers.find((singer) => singer.id === constraint.singerOneId);
+    const second = this.singers.find((singer) => singer.id === constraint.singerTwoId);
+
+    if (!first || !second) {
+      return null;
+    }
+
+    return {
+      x1: this.displayX(first),
+      y1: this.displayY(first),
+      x2: this.displayX(second),
+      y2: this.displayY(second),
+    };
   }
 
   private clamp(value: number, min: number, max: number): number {

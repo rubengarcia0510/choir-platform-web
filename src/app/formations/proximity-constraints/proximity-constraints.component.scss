@@ -1,0 +1,115 @@
+.proximity-panel {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.proximity-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.proximity-header h3 {
+  margin: 4px 0 0;
+}
+
+.proximity-unit-note {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.proximity-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proximity-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.proximity-item-selected {
+  border-color: var(--accent);
+}
+
+.proximity-item-inactive {
+  opacity: 0.72;
+}
+
+.proximity-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.proximity-meta {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.proximity-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.proximity-create-form {
+  display: grid;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.proximity-create-form h4 {
+  margin: 0;
+}
+
+.proximity-create-fields,
+.proximity-edit-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.proximity-create-fields label,
+.proximity-edit-fields label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.proximity-checkbox {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+}
+
+.proximity-empty,
+.proximity-status {
+  margin: 0;
+  color: var(--muted);
+}
+
+.proximity-error {
+  margin: 0;
+  color: #a12c2c;
+}

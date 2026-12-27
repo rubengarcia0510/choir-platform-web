@@ -57,6 +57,23 @@
         <p>Esta formación está vacía. Agregá integrantes desde el elenco.</p>
       </div>
     } @else {
+      @if (highlightedConstraintCoordinates(); as link) {
+        <svg
+          class="stage-constraint-overlay"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <line
+            class="stage-constraint-line"
+            [class.stage-constraint-line-inactive]="!highlightedConstraint?.active"
+            [attr.x1]="link.x1"
+            [attr.y1]="link.y1"
+            [attr.x2]="link.x2"
+            [attr.y2]="link.y2"
+          />
+        </svg>
+      }
       <div class="stage-people" aria-label="Integrantes posicionados en el escenario">
         @for (singer of singers; track singer.id) {
           <div
