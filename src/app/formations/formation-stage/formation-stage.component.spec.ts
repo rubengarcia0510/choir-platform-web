@@ -358,4 +358,24 @@ describe('FormationStageComponent', () => {
     expect(toggleLock).not.toHaveBeenCalled();
     expect(removeSinger).not.toHaveBeenCalled();
   });
+
+  it('muestra la línea de referencia visual cuando hay una restricción seleccionada con ambos coreutas en el escenario', () => {
+    fixture.componentRef.setInput('highlightedConstraint', {
+      id: 1,
+      formationId: 19,
+      singerOneId: 7,
+      singerTwoId: 8,
+      maxDistance: 15,
+      active: true,
+      createdAt: null
+    });
+    fixture.detectChanges();
+
+    const line = fixture.nativeElement.querySelector('.stage-constraint-line') as SVGLineElement | null;
+    expect(line).not.toBeNull();
+    expect(line?.getAttribute('x1')).toBe('30');
+    expect(line?.getAttribute('y1')).toBe('40');
+    expect(line?.getAttribute('x2')).toBe('70');
+    expect(line?.getAttribute('y2')).toBe('40');
+  });
 });

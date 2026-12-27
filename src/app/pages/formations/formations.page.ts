@@ -26,12 +26,14 @@ import { SaveFormationPositionsUseCase } from '../../formations/application/save
 import { FormationDraftsPort } from '../../formations/application/ports/formation-drafts.port';
 import { FormationPositionLocksPort } from '../../formations/application/ports/formation-position-locks.port';
 import { FormationStageComponent } from '../../formations/formation-stage/formation-stage.component';
+import { ProximityConstraintsComponent } from '../../formations/proximity-constraints/proximity-constraints.component';
 import { OptimizationPreferencesComponent } from '../../optimization/optimization-preferences/optimization-preferences.component';
 import { TransitionSelectionComponent } from '../../transitions/public';
 import { FormationStageSinger } from '../../formations/formation-stage.model';
 import { mapFormationStageSingers } from '../../formations/formation-stage.mapper';
 import { FormationDraft } from '../../formations/domain/formation-draft.model';
 import { Formation } from '../../formations/domain/formation.model';
+import { ProximityConstraint } from '../../formations/domain/proximity-constraint.model';
 
 function httpStatus(error: unknown): number | null {
   return typeof error === 'object'
@@ -60,7 +62,12 @@ const EMPTY_ROSTER_SNAPSHOT: ChoirRosterSnapshot = {
 
 @Component({
   standalone: true,
-  imports: [FormationStageComponent, OptimizationPreferencesComponent, TransitionSelectionComponent],
+  imports: [
+    FormationStageComponent,
+    OptimizationPreferencesComponent,
+    ProximityConstraintsComponent,
+    TransitionSelectionComponent,
+  ],
   templateUrl: './formations.page.html',
   styleUrl: './formations.page.scss',
 })
@@ -106,6 +113,7 @@ export class FormationsPage {
   private positionLockOperationSequence = 0;
 
   readonly formationSingerIds = signal<number[] | null>(null);
+  readonly highlightedProximityConstraint = signal<ProximityConstraint | null>(null);
 
   readonly canSaveDraft = computed(
     () => this.selectedDraft() !== null

@@ -11,6 +11,7 @@ import { FormationDraftsPort } from '../../../formations/application/ports/forma
 import { FormationPositionsPort } from '../../../formations/application/ports/formation-positions.port';
 import { FormationPositionLocksPort } from '../../../formations/application/ports/formation-position-locks.port';
 import { OptimizationPreferencesPort } from '../../../formations/application/ports/optimization-preferences.port';
+import { ProximityConstraintsPort } from '../../../formations/application/ports/proximity-constraints.port';
 import { FormationsPage } from '../../../pages/formations/formations.page';
 import { SingersRosterPort } from '../../../singers/public';
 import { TransitionsPort } from '../../application/ports/transitions.port';
@@ -84,6 +85,15 @@ describe('FormationsPage - public Transitions integration', () => {
               sectionContinuity: 25
             }),
             update: vi.fn()
+          }
+        },
+        {
+          provide: ProximityConstraintsPort,
+          useValue: {
+            list: () => of([]),
+            create: vi.fn(),
+            update: vi.fn(),
+            delete: vi.fn()
           }
         },
         {

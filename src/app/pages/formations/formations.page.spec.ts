@@ -9,6 +9,7 @@ import { ChoirsPort } from '../../choirs/application/ports/choirs.port';
 import { ConcertsPort } from '../../concerts/public';
 import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../../optimization/optimization-preferences.model';
 import { OptimizationPreferencesPort } from '../../formations/application/ports/optimization-preferences.port';
+import { ProximityConstraintsPort } from '../../formations/application/ports/proximity-constraints.port';
 import { FormationDraftsPort } from '../../formations/application/ports/formation-drafts.port';
 import { FormationPositionsPort } from '../../formations/application/ports/formation-positions.port';
 import { FormationPositionLocksPort } from '../../formations/application/ports/formation-position-locks.port';
@@ -201,6 +202,15 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
           useValue: {
             get: vi.fn().mockReturnValue(of(DEFAULT_OPTIMIZATION_PREFERENCES)),
             update: vi.fn().mockReturnValue(of(DEFAULT_OPTIMIZATION_PREFERENCES))
+          }
+        },
+        {
+          provide: ProximityConstraintsPort,
+          useValue: {
+            list: vi.fn().mockReturnValue(of([])),
+            create: vi.fn(),
+            update: vi.fn(),
+            delete: vi.fn()
           }
         }
       ]
@@ -664,6 +674,22 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
     expect(component.stageSingers()[0].locked).toBe(true);
     expect(component.positionLockError()).toBeNull();
     expect(component.isLockMutationPending(60)).toBe(false);
+  });
+
+  it('limita la selección de restricciones de proximidad a los coreutas presentes en la formación', () => {
+    component.selectedConcertId.set(20);
+    component.selectedRepertoireItemId.set(30);
+    selectFormation(41, true);
+    component.formationSingerIds.set([7]);
+    fixture.detectChanges();
+
+    const firstSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Primer coreuta"]'
+    ) as HTMLSelectElement | null;
+    expect(firstSelect).not.toBeNull();
+    const values = Array.from(firstSelect!.options).map(option => option.value);
+    expect(values).toContain('7');
+    expect(values).not.toContain('8');
   });
 
 });
