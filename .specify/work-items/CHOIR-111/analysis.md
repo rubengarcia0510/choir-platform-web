@@ -85,5 +85,5 @@ Base path:
 
 - [x] Jira and local spec were compared.
 - [x] Relevant code and tests were traced.
-- [ ] Base branch and PR target confirmed (`develop` vs `124-integradora`).
-- [ ] Material scope/contract questions confirmed before `spec.md` / `plan.md` / implementation.
+- [x] Base branch and PR target confirmed (`develop`, `22f4a57`).
+- [x] Material scope/contract questions confirmed (authoritative `FormationProximityConstraintController` contract, stage visual highlight, `stageSingers()` selection scope).

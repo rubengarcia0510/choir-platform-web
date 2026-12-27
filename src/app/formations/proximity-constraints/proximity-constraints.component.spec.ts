@@ -164,4 +164,104 @@ describe('ProximityConstraintsComponent', () => {
     expect(component.loadError()).toBeNull();
     expect(component.constraints()).toEqual([baseConstraint]);
   });
+
+  it('keeps displaying existing constraints when a singer is no longer in the formation', () => {
+    fixture.componentRef.setInput('rosterSingers', singers);
+    fixture.componentRef.setInput('singers', [singers[0], singers[2]]);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Ana López');
+    expect(text).toContain('Bruno Díaz');
+
+    const firstSelectOptions = Array.from(
+      (
+        fixture.nativeElement.querySelector(
+          'select[aria-label="Primer coreuta"]',
+        ) as HTMLSelectElement
+      ).options,
+    ).map((opt) => opt.value);
+    expect(firstSelectOptions).not.toContain('14');
+
+    fixture.componentRef.setInput('rosterSingers', []);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Coreuta #14');
+  });
+
+  it('clears selected singer inputs if that singer leaves the formation', () => {
+    component.singerOneId.set(10);
+    component.singerTwoId.set(14);
+    fixture.detectChanges();
+
+    fixture.componentRef.setInput('singers', [singers[0], singers[2]]);
+    fixture.detectChanges();
+
+    expect(component.singerOneId()).toBe(10);
+    expect(component.singerTwoId()).toBeNull();
+  });
+
+  it('handles HTTP 400 invalid data on create and resets creating state', () => {
+    api.create.mockReturnValue(throwError(() => ({ status: 400 })));
+
+    component.singerOneId.set(10);
+    component.singerTwoId.set(22);
+    component.maxDistance.set('8.5');
+    component.createConstraint(new Event('submit'));
+    fixture.detectChanges();
+
+    expect(component.creating()).toBe(false);
+    expect(component.actionError()).toBe('Revisá los datos de la restricción e intentá nuevamente.');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Revisá los datos de la restricción',
+    );
+  });
+
+  it('handles HTTP 404 on delete and resets pending state without removing constraint', () => {
+    api.delete.mockReturnValue(throwError(() => ({ status: 404 })));
+
+    component.deleteConstraint(baseConstraint);
+    fixture.detectChanges();
+
+    expect(component.isPendingConstraint(baseConstraint.id)).toBe(false);
+    expect(component.pendingConstraintIds()).toEqual([]);
+    expect(component.constraints()).toEqual([baseConstraint]);
+    expect(component.actionError()).toBe(
+      'La formación o la restricción indicada ya no está disponible.',
+    );
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'ya no está disponible',
+    );
+  });
+
+  it('handles HTTP 409 conflict on update and resets pending state', () => {
+    api.update.mockReturnValue(throwError(() => ({ status: 409 })));
+
+    component.startEdit(baseConstraint);
+    component.editMaxDistance.set('20');
+    component.saveEdit(baseConstraint, new Event('submit'));
+    fixture.detectChanges();
+
+    expect(component.isPendingConstraint(baseConstraint.id)).toBe(false);
+    expect(component.pendingConstraintIds()).toEqual([]);
+    expect(component.constraints()[0]).toEqual(baseConstraint);
+    expect(component.actionError()).toBe(
+      'La restricción entró en conflicto con el estado actual. Actualizá e intentá nuevamente.',
+    );
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'entró en conflicto con el estado actual',
+    );
+  });
+
+  it('handles HTTP 404 on list and resets loading state', () => {
+    api.list.mockReturnValueOnce(throwError(() => ({ status: 404 })));
+
+    component.retryLoad();
+    fixture.detectChanges();
+
+    expect(component.loading()).toBe(false);
+    expect(component.constraints()).toEqual([]);
+    expect(component.loadError()).toBe(
+      'La formación o la restricción indicada ya no está disponible.',
+    );
+  });
 });

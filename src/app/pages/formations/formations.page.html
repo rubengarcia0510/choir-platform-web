@@ -112,7 +112,8 @@
           [concertId]="selectedConcertId()"
           [repertoireItemId]="selectedRepertoireItemId()"
           [formationId]="selectedFormationId()"
-          [singers]="selectedSingers()"
+          [singers]="stageSingers()"
+          [rosterSingers]="selectedSingers()"
           (selectedConstraintChange)="highlightedProximityConstraint.set($event)" />
       }
 

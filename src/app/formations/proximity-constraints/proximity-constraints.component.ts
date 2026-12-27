@@ -61,6 +61,7 @@ export class ProximityConstraintsComponent {
   readonly repertoireItemId = input<number | null>(null);
   readonly formationId = input<number | null>(null);
   readonly singers = input<ProximitySingerOption[]>([]);
+  readonly rosterSingers = input<ProximitySingerOption[]>([]);
 
   readonly selectedConstraintChange = output<ProximityConstraint | null>();
 
@@ -91,6 +92,9 @@ export class ProximityConstraintsComponent {
 
   readonly singerNamesById = computed(() => {
     const map = new Map<number, string>();
+    for (const singer of this.rosterSingers()) {
+      map.set(singer.id, singer.displayName);
+    }
     for (const singer of this.singers()) {
       map.set(singer.id, singer.displayName);
     }
@@ -126,6 +130,20 @@ export class ProximityConstraintsComponent {
         }
 
         this.fetchConstraints(choirId, concertId, repertoireItemId, formationId);
+      });
+    });
+
+    effect(() => {
+      const allowedIds = new Set(this.singers().map((singer) => singer.id));
+      untracked(() => {
+        const first = this.singerOneId();
+        if (first !== null && !allowedIds.has(first)) {
+          this.singerOneId.set(null);
+        }
+        const second = this.singerTwoId();
+        if (second !== null && !allowedIds.has(second)) {
+          this.singerTwoId.set(null);
+        }
       });
     });
   }

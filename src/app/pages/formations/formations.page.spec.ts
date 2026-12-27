@@ -676,4 +676,20 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
     expect(component.isLockMutationPending(60)).toBe(false);
   });
 
+  it('limita la selección de restricciones de proximidad a los coreutas presentes en la formación', () => {
+    component.selectedConcertId.set(20);
+    component.selectedRepertoireItemId.set(30);
+    selectFormation(41, true);
+    component.formationSingerIds.set([7]);
+    fixture.detectChanges();
+
+    const firstSelect = fixture.nativeElement.querySelector(
+      'select[aria-label="Primer coreuta"]'
+    ) as HTMLSelectElement | null;
+    expect(firstSelect).not.toBeNull();
+    const values = Array.from(firstSelect!.options).map(option => option.value);
+    expect(values).toContain('7');
+    expect(values).not.toContain('8');
+  });
+
 });
