@@ -223,7 +223,21 @@
       }
 
       @if (saveError()) {
-        <p role="alert">{{ saveError() }}</p>
+        <div class="save-feedback" role="alert">
+          <p>{{ saveError() }}</p>
+          @if (saveViolations().length > 0) {
+            <ul aria-label="Motivos informados por el servidor">
+              @for (violation of saveViolations(); track $index) {
+                <li>
+                  <span>{{ violation.message }}</span>
+                  @if (violation.singerIds.length > 0) {
+                    <span> Coreutas identificados: {{ singerNamesForViolation(violation).join(', ') }}.</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </div>
       }
 
       @if (positionLockError()) {
@@ -266,6 +280,7 @@
         [saving]="savingDraft()"
         [pendingPositionIds]="pendingPositionIds()"
         [highlightedConstraint]="highlightedProximityConstraint()"
+        [constraintViolationSingerIds]="saveViolationSingerIds()"
         (positionChanged)="updateStagePosition($event)"
         (removeSinger)="toggleSingerInFormation($event)"
         (toggleLock)="togglePositionLock($event)"

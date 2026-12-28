@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
@@ -577,6 +578,177 @@ describe('FormationsPage - integración de borradores CHOIR-21', () => {
     expect(saveDraftPositions).toHaveBeenCalledTimes(2);
     expect(component.saveSuccess()).toBe(true);
     expect(component.saveError()).toBeNull();
+  });
+
+  it('muestra violaciones estructuradas y restaura posiciones confirmadas tras un 409', () => {
+    const confirmedDraft = draft([
+      {
+        id: 60,
+        singerId: 7,
+        singerNameSnapshot: 'Ana Prueba',
+        voicePartSnapshot: 'Soprano',
+        voiceSectionIdSnapshot: 1,
+        voiceSectionNameSnapshot: 'Sopranos',
+        divisionNumberSnapshot: null,
+        positionLabel: null,
+        x: 31,
+        y: 42,
+        locked: false
+      },
+      {
+        id: 61,
+        singerId: 8,
+        singerNameSnapshot: 'Bea Prueba',
+        voicePartSnapshot: 'Contralto',
+        voiceSectionIdSnapshot: 2,
+        voiceSectionNameSnapshot: 'Contraltos',
+        divisionNumberSnapshot: null,
+        positionLabel: null,
+        x: 69,
+        y: 42,
+        locked: false
+      }
+    ]);
+    getDraft.mockReturnValue(of(confirmedDraft));
+    saveDraftPositions.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 409,
+      statusText: 'Conflict',
+      error: {
+        title: 'Conflict',
+        status: 409,
+        detail: 'La operación no puede completarse en el estado actual',
+        violations: [
+          {
+            code: 'PROXIMITY_VIOLATION',
+            singerOneId: 7,
+            singerTwoId: 8,
+            message: 'Ana Prueba y Bea Prueba superan la distancia máxima.'
+          },
+          {
+            code: 'UNRECOGNIZED_BACKEND_CODE',
+            singerId: 8,
+            message: 'El backend informó otra regla.'
+          },
+          { code: 'INCOMPLETE_ITEM', singerId: 999 }
+        ]
+      }
+    })));
+
+    selectFormationFlow();
+    component.singerPositions.set({
+      7: { x: 18, y: 25 },
+      8: { x: 80, y: 75 }
+    });
+    component.savePositions();
+    fixture.detectChanges();
+
+    expect(component.stageSingers().map(singer => [singer.id, singer.x, singer.y]))
+      .toEqual([[7, 31, 42], [8, 69, 42]]);
+    expect(component.saveSuccess()).toBe(false);
+    expect(component.saveError()).toBe('La operación no puede completarse en el estado actual');
+    expect(component.saveViolations().map(violation => violation.message)).toEqual([
+      'Ana Prueba y Bea Prueba superan la distancia máxima.',
+      'El backend informó otra regla.'
+    ]);
+    expect(component.saveViolationSingerIds()).toEqual([7, 8]);
+    expect((fixture.nativeElement as HTMLElement).textContent)
+      .toContain('Coreutas identificados: Ana Prueba, Bea Prueba.');
+    expect(fixture.nativeElement.querySelectorAll('.stage-person-constraint-violation'))
+      .toHaveLength(2);
+    expect(fixture.nativeElement.querySelector('.stage-person-constraint-violation .stage-person')
+      ?.getAttribute('aria-label')).toContain('restricción incumplida');
+
+    const savedDraft = {
+      ...confirmedDraft,
+      positions: confirmedDraft.positions.map(position => position.singerId === 7
+        ? { ...position, x: 32 }
+        : position)
+    };
+    saveDraftPositions.mockReturnValue(of(savedDraft));
+    component.updateStagePosition({ singerId: 7, x: 32, y: 42 });
+    component.savePositions();
+    fixture.detectChanges();
+
+    expect(component.saveSuccess()).toBe(true);
+    expect(component.saveError()).toBeNull();
+    expect(component.saveViolations()).toEqual([]);
+    expect(component.saveViolationSingerIds()).toEqual([]);
+    expect(component.stageSingers()[0]).toMatchObject({ x: 32, y: 42 });
+  });
+
+  it('recupera el borrador al recibir un 409 no estructurado y distingue otros errores', () => {
+    const confirmedDraft = draft([{
+      id: 60,
+      singerId: 7,
+      singerNameSnapshot: 'Ana Prueba',
+      voicePartSnapshot: 'Soprano',
+      voiceSectionIdSnapshot: 1,
+      voiceSectionNameSnapshot: 'Sopranos',
+      divisionNumberSnapshot: null,
+      positionLabel: null,
+      x: 31,
+      y: 42,
+      locked: false
+    }]);
+    getDraft.mockReturnValue(of(confirmedDraft));
+    selectFormationFlow();
+    component.singerPositions.set({ 7: { x: 17, y: 29 } });
+    saveDraftPositions.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 409,
+      statusText: 'Conflict',
+      error: { title: 'Conflict' }
+    })));
+
+    component.savePositions();
+    fixture.detectChanges();
+    expect(component.stageSingers()[0]).toMatchObject({ x: 31, y: 42 });
+    expect(component.saveViolations()).toEqual([]);
+    expect(component.saveError()).toContain('Se restauraron las últimas posiciones confirmadas');
+
+    const failures = [
+      { status: 400, expected: 'El servidor rechazó los datos del guardado' },
+      { status: 403, expected: 'No tenés permisos para guardar' },
+      { status: 0, expected: 'No se pudo conectar con el servidor' },
+      { status: 500, expected: 'No se pudieron confirmar las posiciones' }
+    ];
+    for (const failure of failures) {
+      component.singerPositions.set({ 7: { x: 17, y: 29 } });
+      saveDraftPositions.mockReturnValue(throwError(() => new HttpErrorResponse({
+        status: failure.status,
+        statusText: 'Request failed'
+      })));
+
+      component.savePositions();
+
+      expect(component.saveError()).toContain(failure.expected);
+      expect(component.saveViolations()).toEqual([]);
+      expect(component.stageSingers()[0]).toMatchObject({ x: 17, y: 29 });
+    }
+  });
+
+  it('ignora un error de guardado tardío para una versión distinta del mismo borrador', () => {
+    const staleRequest = new Subject<FormationDraft>();
+    getDraft.mockReturnValue(of(draft()));
+    saveDraftPositions.mockReturnValue(staleRequest);
+    selectFormationFlow();
+    component.savePositions();
+    component.selectedDraft.set({ ...draft(), draftVersionId: 51 });
+    component.singerPositions.set({ 7: { x: 55, y: 63 } });
+
+    staleRequest.error(new HttpErrorResponse({
+      status: 409,
+      statusText: 'Conflict',
+      error: {
+        detail: 'Viejo rechazo',
+        violations: [{ code: 'PROXIMITY_VIOLATION', singerId: 7, message: 'Viejo error' }]
+      }
+    }));
+
+    expect(component.selectedDraft()?.draftVersionId).toBe(51);
+    expect(component.singerPositions()).toEqual({ 7: { x: 55, y: 63 } });
+    expect(component.saveError()).toBeNull();
+    expect(component.saveViolations()).toEqual([]);
+    expect(component.savingDraft()).toBe(false);
   });
 
   it('muestra el error del repertorio y permite reintentar la carga', () => {

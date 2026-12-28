@@ -378,4 +378,22 @@ describe('FormationStageComponent', () => {
     expect(line?.getAttribute('x2')).toBe('70');
     expect(line?.getAttribute('y2')).toBe('40');
   });
+
+  it('identifica a los coreutas afectados por una violación con texto y nombre accesible', () => {
+    fixture.componentRef.setInput('constraintViolationSingerIds', [7]);
+    fixture.detectChanges();
+
+    const affected = fixture.nativeElement.querySelector(
+      '.stage-person-constraint-violation'
+    ) as HTMLElement | null;
+    const unaffected = fixture.nativeElement.querySelectorAll(
+      '.stage-person-constraint-violation'
+    );
+
+    expect(affected).not.toBeNull();
+    expect(unaffected).toHaveLength(1);
+    expect(affected?.textContent).toContain('Revisar restricción');
+    expect(affected?.querySelector('.stage-person')?.getAttribute('aria-label'))
+      .toContain('restricción incumplida');
+  });
 });
