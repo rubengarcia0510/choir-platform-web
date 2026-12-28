@@ -27,5 +27,5 @@
   - `git diff --check` — PASS.
   - The repository accessibility route audit was not run: no product UI/template/style changed; the tests assert semantic alert feedback.
 - Review findings resolved: read-only review found no blocking issues; no production code or backend contract changed.
-- PR / merge: pending; no merge performed.
+- PR / merge: [#71](https://github.com/rubengarcia0510/choir-platform-web/pull/71) is open against `develop`; GitHub Actions is in progress. Not merged.
 - Jira status: En curso; leave unchanged until all completion gates pass and a merged PR exists.
