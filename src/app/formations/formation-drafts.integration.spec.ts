@@ -18,6 +18,8 @@ import {
 import { FormationDraft } from './domain/formation-draft.model';
 import { OptimizationPreferencesPort } from './application/ports/optimization-preferences.port';
 import { ProximityConstraintsPort } from './application/ports/proximity-constraints.port';
+import { MobilityConstraintsPort } from './application/ports/mobility-constraints.port';
+import { VisibilityConstraintsPort } from './application/ports/visibility-constraints.port';
 import { DEFAULT_OPTIMIZATION_PREFERENCES } from '../optimization/optimization-preferences.model';
 import { TransitionsPort } from '../transitions/application/ports/transitions.port';
 
@@ -167,6 +169,24 @@ describe('FormationsPage - integración de borradores CHOIR-21', () => {
         },
         {
           provide: ProximityConstraintsPort,
+          useValue: {
+            list: vi.fn().mockReturnValue(of([])),
+            create: vi.fn(),
+            update: vi.fn(),
+            delete: vi.fn()
+          }
+        },
+        {
+          provide: MobilityConstraintsPort,
+          useValue: {
+            list: vi.fn().mockReturnValue(of([])),
+            create: vi.fn(),
+            update: vi.fn(),
+            delete: vi.fn()
+          }
+        },
+        {
+          provide: VisibilityConstraintsPort,
           useValue: {
             list: vi.fn().mockReturnValue(of([])),
             create: vi.fn(),

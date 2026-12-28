@@ -27,6 +27,7 @@ import { FormationDraftsPort } from '../../formations/application/ports/formatio
 import { FormationPositionLocksPort } from '../../formations/application/ports/formation-position-locks.port';
 import { FormationStageComponent } from '../../formations/formation-stage/formation-stage.component';
 import { ProximityConstraintsComponent } from '../../formations/proximity-constraints/proximity-constraints.component';
+import { PhysicalConstraintsComponent } from '../../formations/physical-constraints/physical-constraints.component';
 import { OptimizationPreferencesComponent } from '../../optimization/optimization-preferences/optimization-preferences.component';
 import { TransitionSelectionComponent } from '../../transitions/public';
 import { FormationStageSinger } from '../../formations/formation-stage.model';
@@ -66,6 +67,7 @@ const EMPTY_ROSTER_SNAPSHOT: ChoirRosterSnapshot = {
     FormationStageComponent,
     OptimizationPreferencesComponent,
     ProximityConstraintsComponent,
+    PhysicalConstraintsComponent,
     TransitionSelectionComponent,
   ],
   templateUrl: './formations.page.html',

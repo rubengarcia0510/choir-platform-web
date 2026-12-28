@@ -1,0 +1,291 @@
+@if (formationId() !== null) {
+  <section class="physical-panel" aria-label="Restricciones de movilidad y visibilidad">
+    <div class="physical-header">
+      <div>
+        <span class="panel-kicker">RESTRICCIONES DE FORMACIÓN</span>
+        <h3>Movilidad y visibilidad</h3>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <p class="physical-status" role="status">Cargando restricciones de la formación…</p>
+    } @else if (loadError()) {
+      <div class="physical-error" role="alert">
+        <p>{{ loadError() }}</p>
+        <button class="button button-secondary" type="button" (click)="retryLoad()">
+          Reintentar
+        </button>
+      </div>
+    } @else {
+      <section class="constraint-group" aria-labelledby="mobility-heading">
+        <div>
+          <h4 id="mobility-heading">Movilidad</h4>
+          <p class="physical-help">
+            Define la región rectangular del escenario permitida para cada coreuta. X va de
+            izquierda a derecha y Y del fondo al frente; ambos usan la escala del escenario de 0 a
+            100. El backend valida los movimientos.
+          </p>
+        </div>
+
+        @if (mobilityConstraints().length === 0) {
+          <p class="physical-empty">Esta formación no tiene restricciones de movilidad activas.</p>
+        } @else {
+          <ul class="constraint-list">
+            @for (constraint of mobilityConstraints(); track constraint.id) {
+              <li class="constraint-item">
+                @if (editingMobilityId() === constraint.id) {
+                  <form class="constraint-edit" (submit)="saveMobility(constraint, $event)">
+                    <strong>{{ singerName(constraint.singerId) }}</strong>
+                    <div class="coordinate-grid">
+                      <label
+                        >X mínimo<input
+                          type="number"
+                          step="any"
+                          required
+                          [value]="editMinX()"
+                          (input)="updateEditMobilityField('minX', $event)"
+                      /></label>
+                      <label
+                        >X máximo<input
+                          type="number"
+                          step="any"
+                          required
+                          [value]="editMaxX()"
+                          (input)="updateEditMobilityField('maxX', $event)"
+                      /></label>
+                      <label
+                        >Y mínimo<input
+                          type="number"
+                          step="any"
+                          required
+                          [value]="editMinY()"
+                          (input)="updateEditMobilityField('minY', $event)"
+                      /></label>
+                      <label
+                        >Y máximo<input
+                          type="number"
+                          step="any"
+                          required
+                          [value]="editMaxY()"
+                          (input)="updateEditMobilityField('maxY', $event)"
+                      /></label>
+                    </div>
+                    <div class="constraint-actions">
+                      <button class="button button-primary" type="submit" [disabled]="actionBusy()">
+                        {{ actionBusy() ? 'Guardando…' : 'Guardar' }}
+                      </button>
+                      <button
+                        class="button button-secondary"
+                        type="button"
+                        [disabled]="actionBusy()"
+                        (click)="cancelEditMobility()"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
+                } @else {
+                  <div>
+                    <strong>{{ singerName(constraint.singerId) }}</strong>
+                    <p class="constraint-meta">
+                      Región: X {{ constraint.minX }}–{{ constraint.maxX }}, Y
+                      {{ constraint.minY }}–{{ constraint.maxY }} · Activa
+                    </p>
+                  </div>
+                  <div class="constraint-actions">
+                    <button
+                      class="button button-secondary"
+                      type="button"
+                      [disabled]="actionBusy()"
+                      (click)="startEditMobility(constraint)"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      class="button button-secondary"
+                      type="button"
+                      [disabled]="actionBusy()"
+                      [attr.aria-label]="
+                        'Eliminar restricción de movilidad de ' + singerName(constraint.singerId)
+                      "
+                      (click)="deleteMobility(constraint)"
+                    >
+                      {{ actionBusy() ? 'Procesando…' : 'Eliminar' }}
+                    </button>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        <form class="constraint-create" (submit)="createMobility($event)">
+          <h5>Agregar restricción de movilidad</h5>
+          <div class="coordinate-grid">
+            <label
+              >Coreuta
+              <select
+                required
+                [value]="createMobilitySingerId()"
+                (change)="selectCreateMobilitySinger($event)"
+              >
+                <option value="">Elegí un coreuta</option>
+                @for (singer of singers(); track singer.id) {
+                  <option [value]="singer.id">{{ singer.displayName }}</option>
+                }
+              </select>
+            </label>
+            <label
+              >X mínimo<input
+                type="number"
+                step="any"
+                required
+                [value]="createMinX()"
+                (input)="updateCreateMobilityField('minX', $event)"
+            /></label>
+            <label
+              >X máximo<input
+                type="number"
+                step="any"
+                required
+                [value]="createMaxX()"
+                (input)="updateCreateMobilityField('maxX', $event)"
+            /></label>
+            <label
+              >Y mínimo<input
+                type="number"
+                step="any"
+                required
+                [value]="createMinY()"
+                (input)="updateCreateMobilityField('minY', $event)"
+            /></label>
+            <label
+              >Y máximo<input
+                type="number"
+                step="any"
+                required
+                [value]="createMaxY()"
+                (input)="updateCreateMobilityField('maxY', $event)"
+            /></label>
+          </div>
+          <button
+            class="button button-primary"
+            type="submit"
+            [disabled]="actionBusy() || singers().length === 0"
+          >
+            {{ actionBusy() ? 'Guardando…' : 'Agregar movilidad' }}
+          </button>
+        </form>
+      </section>
+
+      <section class="constraint-group" aria-labelledby="visibility-heading">
+        <div>
+          <h4 id="visibility-heading">Visibilidad</h4>
+          <p class="physical-help">
+            Marca al coreuta que se quiere proteger frente a obstrucciones. El backend evalúa esta
+            configuración con la formación y los datos disponibles; Angular no calcula visibilidad.
+          </p>
+        </div>
+
+        @if (visibilityConstraints().length === 0) {
+          <p class="physical-empty">
+            Esta formación no tiene restricciones de visibilidad configuradas.
+          </p>
+        } @else {
+          <ul class="constraint-list">
+            @for (constraint of visibilityConstraints(); track constraint.id) {
+              <li class="constraint-item">
+                @if (editingVisibilityId() === constraint.id) {
+                  <form class="constraint-edit" (submit)="saveVisibility(constraint, $event)">
+                    <strong>{{ singerName(constraint.protectedSingerId) }}</strong>
+                    <label class="active-control"
+                      ><input
+                        type="checkbox"
+                        [checked]="editVisibilityActive()"
+                        (change)="updateEditVisibilityActive($event)"
+                      />
+                      Activa</label
+                    >
+                    <div class="constraint-actions">
+                      <button class="button button-primary" type="submit" [disabled]="actionBusy()">
+                        {{ actionBusy() ? 'Guardando…' : 'Guardar' }}
+                      </button>
+                      <button
+                        class="button button-secondary"
+                        type="button"
+                        [disabled]="actionBusy()"
+                        (click)="cancelEditVisibility()"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
+                } @else {
+                  <div>
+                    <strong>{{ singerName(constraint.protectedSingerId) }}</strong>
+                    <p class="constraint-meta">
+                      Coreuta protegido · {{ constraint.active ? 'Activa' : 'Inactiva' }}
+                    </p>
+                  </div>
+                  <div class="constraint-actions">
+                    <button
+                      class="button button-secondary"
+                      type="button"
+                      [disabled]="actionBusy()"
+                      (click)="startEditVisibility(constraint)"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      class="button button-secondary"
+                      type="button"
+                      [disabled]="actionBusy()"
+                      [attr.aria-label]="
+                        'Eliminar restricción de visibilidad de ' +
+                        singerName(constraint.protectedSingerId)
+                      "
+                      (click)="deleteVisibility(constraint)"
+                    >
+                      {{ actionBusy() ? 'Procesando…' : 'Eliminar' }}
+                    </button>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        <form class="constraint-create" (submit)="createVisibility($event)">
+          <h5>Agregar restricción de visibilidad</h5>
+          <label
+            >Coreuta protegido
+            <select
+              required
+              [value]="createProtectedSingerId()"
+              (change)="selectCreateProtectedSinger($event)"
+            >
+              <option value="">Elegí un coreuta</option>
+              @for (singer of singers(); track singer.id) {
+                <option [value]="singer.id">{{ singer.displayName }}</option>
+              }
+            </select>
+          </label>
+          <button
+            class="button button-primary"
+            type="submit"
+            [disabled]="actionBusy() || singers().length === 0"
+          >
+            {{ actionBusy() ? 'Guardando…' : 'Agregar visibilidad' }}
+          </button>
+        </form>
+      </section>
+
+      @if (actionError()) {
+        <p class="physical-error" role="alert">{{ actionError() }}</p>
+      }
+      @if (actionSuccess()) {
+        <p class="physical-status" role="status">{{ actionSuccess() }}</p>
+      }
+    }
+  </section>
+}
