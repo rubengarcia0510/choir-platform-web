@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../auth/auth.service';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
@@ -12,6 +13,8 @@ import { OptimizationPreferencesPort } from '../../formations/application/ports/
 import { ProximityConstraintsPort } from '../../formations/application/ports/proximity-constraints.port';
 import { MobilityConstraintsPort } from '../../formations/application/ports/mobility-constraints.port';
 import { VisibilityConstraintsPort } from '../../formations/application/ports/visibility-constraints.port';
+import { MobilityConstraint } from '../../formations/domain/mobility-constraint.model';
+import { PhysicalConstraintsComponent } from '../../formations/physical-constraints/physical-constraints.component';
 import { FormationDraftsPort } from '../../formations/application/ports/formation-drafts.port';
 import { FormationPositionsPort } from '../../formations/application/ports/formation-positions.port';
 import { FormationPositionLocksPort } from '../../formations/application/ports/formation-position-locks.port';
@@ -74,8 +77,10 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
   const listTransitions = vi.fn(() => of([]));
   const listVersions = vi.fn(() => of([]));
   const listAlternatives = vi.fn(() => of([]));
-  const listMobilityConstraints = vi.fn(() => of([]));
+  const listProximityConstraints = vi.fn(() => of([]));
+  const listMobilityConstraints = vi.fn(() => of([] as MobilityConstraint[]));
   const listVisibilityConstraints = vi.fn(() => of([]));
+  const updateMobilityConstraint = vi.fn();
 
   function draft(
     formationId: number,
@@ -141,8 +146,10 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
     listTransitions.mockClear();
     listVersions.mockClear();
     listAlternatives.mockClear();
+    listProximityConstraints.mockClear();
     listMobilityConstraints.mockClear();
     listVisibilityConstraints.mockClear();
+    updateMobilityConstraint.mockReset();
 
     await TestBed.configureTestingModule({
       imports: [FormationsPage],
@@ -213,7 +220,7 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
         {
           provide: ProximityConstraintsPort,
           useValue: {
-            list: vi.fn().mockReturnValue(of([])),
+            list: listProximityConstraints,
             create: vi.fn(),
             update: vi.fn(),
             delete: vi.fn()
@@ -224,7 +231,7 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
           useValue: {
             list: listMobilityConstraints,
             create: vi.fn(),
-            update: vi.fn(),
+            update: updateMobilityConstraint,
             delete: vi.fn()
           }
         },
@@ -716,14 +723,58 @@ describe('FormationsPage - editor de escenario CHOIR-21', () => {
     expect(values).not.toContain('8');
   });
 
-  it('loads physical constraints for the selected formation', () => {
+  it('loads all restriction flows for the selected formation and refreshes on selection change', () => {
     component.selectedConcertId.set(20);
     component.selectedRepertoireItemId.set(30);
     selectFormation(41, true);
+    fixture.detectChanges();
 
+    expect(fixture.nativeElement.querySelector('app-proximity-constraints')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-physical-constraints')).not.toBeNull();
+    expect(listProximityConstraints).toHaveBeenNthCalledWith(1, 10, 20, 30, 41);
     expect(listMobilityConstraints).toHaveBeenCalledWith(10, 20, 30, 41);
     expect(listVisibilityConstraints).toHaveBeenCalledWith(10, 20, 30, 41);
+
+    selectFormation(42, true);
+    fixture.detectChanges();
+
+    expect(listProximityConstraints).toHaveBeenNthCalledWith(2, 10, 20, 30, 42);
+    expect(listMobilityConstraints).toHaveBeenLastCalledWith(10, 20, 30, 42);
+    expect(listVisibilityConstraints).toHaveBeenLastCalledWith(10, 20, 30, 42);
+  });
+
+  it('keeps the selected formation and locked stage positions when mobility is updated', () => {
+    const mobility: MobilityConstraint = {
+      id: 4,
+      formationId: 41,
+      singerId: 7,
+      minX: 10,
+      maxX: 80,
+      minY: 20,
+      maxY: 90,
+      active: true,
+      createdAt: '2026-12-27T10:00:00'
+    };
+    const updatedMobility = { ...mobility, maxX: 75 };
+    listMobilityConstraints.mockReturnValueOnce(of([mobility]));
+    updateMobilityConstraint.mockReturnValueOnce(of(updatedMobility));
+    component.selectedConcertId.set(20);
+    component.selectedRepertoireItemId.set(30);
+    selectFormation(41, true);
+    fixture.detectChanges();
+
+    const physicalConstraints = fixture.debugElement
+      .query(By.directive(PhysicalConstraintsComponent))
+      .componentInstance as PhysicalConstraintsComponent;
+    physicalConstraints.startEditMobility(mobility);
+    physicalConstraints.editMaxX.set('75');
+    physicalConstraints.saveMobility(mobility, new Event('submit'));
+    fixture.detectChanges();
+
+    expect(physicalConstraints.mobilityConstraints()).toEqual([updatedMobility]);
+    expect(component.selectedFormationId()).toBe(41);
+    expect(component.stageSingers().find(person => person.id === 7))
+      .toMatchObject({ x: 30, y: 40, locked: true });
   });
 
 });

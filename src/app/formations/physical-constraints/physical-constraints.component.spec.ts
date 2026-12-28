@@ -176,6 +176,20 @@ describe('PhysicalConstraintsComponent', () => {
     );
   });
 
+  it('keeps confirmed mobility data and exposes a server failure through an accessible alert', () => {
+    mobilityApi.update.mockReturnValue(throwError(() => ({ status: 503 })));
+    component.startEditMobility(mobility);
+    component.editMaxX.set('75');
+    component.saveMobility(mobility, new Event('submit'));
+    fixture.detectChanges();
+
+    expect(component.mobilityConstraints()).toEqual([mobility]);
+    expect(component.actionError()).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      component.actionError(),
+    );
+  });
+
   it('shows the saving state until the visibility update is confirmed', () => {
     const response = new Subject<VisibilityConstraint>();
     visibilityApi.update.mockReturnValue(response);

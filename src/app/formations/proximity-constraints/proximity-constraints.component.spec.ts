@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { ProximityConstraintsPort } from '../application/ports/proximity-constraints.port';
 import { ProximityConstraint } from '../domain/proximity-constraint.model';
@@ -210,7 +210,9 @@ describe('ProximityConstraintsComponent', () => {
     fixture.detectChanges();
 
     expect(component.creating()).toBe(false);
-    expect(component.actionError()).toBe('Revisá los datos de la restricción e intentá nuevamente.');
+    expect(component.actionError()).toBe(
+      'Revisá los datos de la restricción e intentá nuevamente.',
+    );
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
       'Revisá los datos de la restricción',
     );
@@ -249,6 +251,49 @@ describe('ProximityConstraintsComponent', () => {
     );
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
       'entró en conflicto con el estado actual',
+    );
+  });
+
+  it('ignores a late list response from the previously selected formation', () => {
+    const previousFormationResponse = new Subject<ProximityConstraint[]>();
+    const currentFormationConstraint: ProximityConstraint = {
+      ...baseConstraint,
+      id: 2,
+      formationId: 21,
+      maxDistance: 18,
+    };
+    api.list
+      .mockReturnValueOnce(previousFormationResponse)
+      .mockReturnValueOnce(of([currentFormationConstraint]));
+
+    fixture.componentRef.setInput('formationId', 20);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('formationId', 21);
+    fixture.detectChanges();
+
+    expect(api.list).toHaveBeenNthCalledWith(2, 3, 7, 11, 20);
+    expect(api.list).toHaveBeenNthCalledWith(3, 3, 7, 11, 21);
+    expect(component.constraints()).toEqual([currentFormationConstraint]);
+
+    previousFormationResponse.next([baseConstraint]);
+    previousFormationResponse.complete();
+    fixture.detectChanges();
+
+    expect(component.constraints()).toEqual([currentFormationConstraint]);
+  });
+
+  it('keeps confirmed constraints and exposes a server failure through an accessible alert', () => {
+    api.update.mockReturnValue(throwError(() => ({ status: 503 })));
+
+    component.startEdit(baseConstraint);
+    component.editMaxDistance.set('20');
+    component.saveEdit(baseConstraint, new Event('submit'));
+    fixture.detectChanges();
+
+    expect(component.constraints()).toEqual([baseConstraint]);
+    expect(component.actionError()).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      component.actionError(),
     );
   });
 
