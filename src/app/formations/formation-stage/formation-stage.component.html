@@ -79,6 +79,7 @@
           <div
             class="stage-person-wrapper"
             [class.stage-person-locked]="singer.locked"
+            [class.stage-person-constraint-violation]="isConstraintViolationSinger(singer.id)"
             [class.stage-person-keyboard-moving]="isKeyboardMoving(singer.id)"
             [style.left.%]="displayX(singer)"
             [style.top.%]="displayY(singer)"
@@ -95,7 +96,10 @@
                 singer.sectionLabel +
                 (singer.locked
                   ? '. Posición bloqueada.'
-                  : '. Activar para mover con el teclado o arrastrar.')
+                  : '. Activar para mover con el teclado o arrastrar.') +
+                (isConstraintViolationSinger(singer.id)
+                  ? ' El servidor informó que esta posición participa en una restricción incumplida.'
+                  : '')
               "
               aria-describedby="stage-keyboard-instructions"
               (keydown)="handleSingerKeydown($event, singer)"
@@ -112,6 +116,9 @@
               <span class="stage-person-section">{{ singer.sectionLabel }}</span>
               @if (singer.locked) {
                 <span class="stage-person-lock-state">🔒 Bloqueada</span>
+              }
+              @if (isConstraintViolationSinger(singer.id)) {
+                <span class="stage-person-constraint-state">Revisar restricción</span>
               }
             </button>
 

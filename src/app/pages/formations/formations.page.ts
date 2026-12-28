@@ -45,6 +45,68 @@ function httpStatus(error: unknown): number | null {
     : null;
 }
 
+interface FormationConstraintViolationMessage {
+  code: string | null;
+  message: string;
+  singerIds: number[];
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+}
+
+function readPositiveId(record: Record<string, unknown>, key: string): number | null {
+  const value = record[key];
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+    ? value
+    : null;
+}
+
+function parseFormationConstraintViolations(error: unknown): {
+  detail: string | null;
+  violations: FormationConstraintViolationMessage[];
+} {
+  const response = asRecord(error);
+  const body = asRecord(response?.['error']);
+  if (!body) {
+    return { detail: null, violations: [] };
+  }
+
+  const detail = typeof body['detail'] === 'string' && body['detail'].trim().length > 0
+    ? body['detail'].trim()
+    : null;
+  const rawViolations = body['violations'];
+  if (!Array.isArray(rawViolations)) {
+    return { detail, violations: [] };
+  }
+
+  const violations = rawViolations.flatMap((value): FormationConstraintViolationMessage[] => {
+    const item = asRecord(value);
+    const message = typeof item?.['message'] === 'string' ? item['message'].trim() : '';
+    if (!item || message.length === 0) {
+      return [];
+    }
+
+    const singerIds = [
+      readPositiveId(item, 'singerId'),
+      readPositiveId(item, 'singerOneId'),
+      readPositiveId(item, 'singerTwoId'),
+    ].filter((id): id is number => id !== null);
+
+    return [{
+      code: typeof item['code'] === 'string' && item['code'].trim().length > 0
+        ? item['code'].trim()
+        : null,
+      message,
+      singerIds: [...new Set(singerIds)],
+    }];
+  });
+
+  return { detail, violations };
+}
+
 const EMPTY_ROSTER: SingersRosterState = {
   singers: [],
   loading: false,
@@ -98,6 +160,10 @@ export class FormationsPage {
   readonly savingDraft = signal(false);
   readonly workflowError = signal<string | null>(null);
   readonly saveError = signal<string | null>(null);
+  readonly saveViolations = signal<FormationConstraintViolationMessage[]>([]);
+  readonly saveViolationSingerIds = computed(() =>
+    [...new Set(this.saveViolations().flatMap(violation => violation.singerIds))]
+  );
   readonly positionLockError = signal<string | null>(null);
   readonly saveSuccess = signal(false);
   readonly creatingFormation = signal(false);
@@ -106,6 +172,7 @@ export class FormationsPage {
   readonly createFormationDescription = signal('');
   readonly createFormationError = signal<string | null>(null);
   readonly pendingPositionLocks = signal<Record<number, number>>({});
+  private saveRequestSequence = 0;
   readonly pendingPositionIds = computed(
     () => Object.keys(this.pendingPositionLocks()).map(Number)
   );
@@ -336,6 +403,7 @@ export class FormationsPage {
         : [...singerIds, singerId]
     );
     this.saveError.set(null);
+    this.saveViolations.set([]);
     this.saveSuccess.set(false);
   }
 
@@ -568,6 +636,7 @@ export class FormationsPage {
         this.singerPositions.set({});
         this.formationSingerIds.set(null);
         this.saveError.set(null);
+        this.saveViolations.set([]);
         this.saveSuccess.set(false);
 
         this.loadSelectedDraft(
@@ -622,9 +691,11 @@ export class FormationsPage {
         y: person.y
       }))
     };
+    const saveRequestId = ++this.saveRequestSequence;
 
     this.savingDraft.set(true);
     this.saveError.set(null);
+    this.saveViolations.set([]);
     this.saveSuccess.set(false);
 
     this.saveFormationPositions.execute({
@@ -636,10 +707,17 @@ export class FormationsPage {
       positions: request.positions
     }).subscribe({
       next: savedDraft => {
+        if (saveRequestId !== this.saveRequestSequence) {
+          return;
+        }
         if (this.selectedChoirId() !== choirId
           || this.selectedConcertId() !== concertId
           || this.selectedRepertoireItemId() !== repertoireItemId
           || this.selectedFormationId() !== formationId) {
+          return;
+        }
+        if (this.selectedDraft()?.draftVersionId !== draft.draftVersionId) {
+          this.savingDraft.set(false);
           return;
         }
 
@@ -648,20 +726,54 @@ export class FormationsPage {
         this.savingDraft.set(false);
         this.saveSuccess.set(true);
       },
-      error: () => {
+      error: (error: unknown) => {
+        if (saveRequestId !== this.saveRequestSequence) {
+          return;
+        }
         if (this.selectedChoirId() !== choirId
           || this.selectedConcertId() !== concertId
           || this.selectedRepertoireItemId() !== repertoireItemId
           || this.selectedFormationId() !== formationId) {
           return;
         }
+        if (this.selectedDraft()?.draftVersionId !== draft.draftVersionId) {
+          this.savingDraft.set(false);
+          return;
+        }
 
         this.savingDraft.set(false);
-        this.saveError.set(
-          'No se pudieron guardar las posiciones. Tus cambios siguen en pantalla; podés reintentar.'
-        );
+        if (httpStatus(error) === 409) {
+          this.applyDraftPositions(draft);
+          const rejection = parseFormationConstraintViolations(error);
+          this.saveViolations.set(rejection.violations);
+          this.saveError.set(rejection.detail
+            ?? 'El servidor rechazó el movimiento. Se restauraron las últimas posiciones confirmadas. Revisá la formación e intentá nuevamente.');
+          return;
+        }
+
+        this.saveError.set(this.saveFailureMessage(error));
       }
     });
+  }
+
+  private saveFailureMessage(error: unknown): string {
+    switch (httpStatus(error)) {
+      case 400:
+        return 'El servidor rechazó los datos del guardado. Revisá la formación e intentá nuevamente.';
+      case 403:
+        return 'No tenés permisos para guardar los cambios de esta formación.';
+      case 0:
+        return 'No se pudo conectar con el servidor. Tus cambios siguen en pantalla y no están confirmados; podés reintentar.';
+      default:
+        return 'No se pudieron confirmar las posiciones. Tus cambios siguen en pantalla y no están confirmados; podés reintentar.';
+    }
+  }
+
+  singerNamesForViolation(violation: FormationConstraintViolationMessage): string[] {
+    return violation.singerIds.map(singerId =>
+      this.selectedSingers().find(singer => singer.id === singerId)?.displayName
+        ?? `Coreuta #${singerId}`
+    );
   }
 
   retryWorkflow(): void {
@@ -699,6 +811,7 @@ export class FormationsPage {
       [change.singerId]: { x: change.x, y: change.y }
     }));
     this.saveError.set(null);
+    this.saveViolations.set([]);
     this.saveSuccess.set(false);
   }
 
@@ -807,8 +920,10 @@ export class FormationsPage {
   }
 
   private clearWorkflowMessages(): void {
+    this.saveRequestSequence += 1;
     this.workflowError.set(null);
     this.saveError.set(null);
+    this.saveViolations.set([]);
     this.positionLockError.set(null);
     this.createFormationError.set(null);
     this.createFormationFormOpen.set(false);

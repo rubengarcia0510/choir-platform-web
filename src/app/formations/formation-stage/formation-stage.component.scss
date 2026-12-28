@@ -176,6 +176,16 @@
   border-style: dashed;
 }
 
+.stage-person-wrapper.stage-person-constraint-violation {
+  z-index: 3;
+}
+
+.stage-person-wrapper.stage-person-constraint-violation .stage-person {
+  border: 3px solid #8d2635;
+  background: #fff1f0;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #8d2635;
+}
+
 .stage-person-wrapper .stage-person-dragging {
   z-index: 5;
 }
@@ -184,6 +194,13 @@
   color: var(--ink);
   font-size: 9px;
   font-weight: 800;
+}
+
+.stage-person-constraint-state {
+  color: #721f2b;
+  font-size: 8px;
+  font-weight: 800;
+  text-align: center;
 }
 
 .stage-person:focus-visible {

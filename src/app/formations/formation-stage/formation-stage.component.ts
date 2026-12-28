@@ -48,6 +48,7 @@ export class FormationStageComponent {
   @Input() saving = false;
   @Input() pendingPositionIds: number[] = [];
   @Input() highlightedConstraint: ProximityConstraint | null = null;
+  @Input() constraintViolationSingerIds: number[] = [];
 
   @Output() readonly positionChanged = new EventEmitter<{
     singerId: number;
@@ -73,6 +74,10 @@ export class FormationStageComponent {
 
   isKeyboardMoving(singerId: number): boolean {
     return this.keyboardMoveSession()?.singerId === singerId;
+  }
+
+  isConstraintViolationSinger(singerId: number): boolean {
+    return this.constraintViolationSingerIds.includes(singerId);
   }
 
   displayX(singer: FormationStageSinger): number {
